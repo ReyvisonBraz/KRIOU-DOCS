@@ -17,23 +17,14 @@ const PUBLIC_CLIENT_VARIABLES = new Set([
   "VITE_POSTHOG_KEY",
   "VITE_SENTRY_DSN",
   "VITE_LOG_LEVEL",
-  "VITE_VERCEL_ENV",
-  "VITE_VERCEL_URL",
-  "VITE_VERCEL_PROJECT_PRODUCTION_URL",
-  "VITE_VERCEL_BRANCH_URL",
-  "VITE_VERCEL_TARGET_ENV",
-  "VITE_VERCEL_GIT_PROVIDER",
-  "VITE_VERCEL_GIT_REPO_SLUG",
-  "VITE_VERCEL_GIT_REPO_OWNER",
-  "VITE_VERCEL_GIT_REPO_ID",
-  "VITE_VERCEL_GIT_COMMIT_REF",
-  "VITE_VERCEL_GIT_COMMIT_SHA",
-  "VITE_VERCEL_GIT_COMMIT_MESSAGE",
-  "VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN",
-  "VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME",
-  "VITE_VERCEL_GIT_PREVIOUS_SHA",
-  "VITE_VERCEL_GIT_PULL_REQUEST_ID",
 ]);
+
+const SENSITIVE_VERCEL_VARIABLE_PATTERN = /(TOKEN|SECRET|PASSWORD|PRIVATE|KEY|AUTH|COOKIE|CREDENTIAL)/i;
+
+function isAllowedPublicVariable(name) {
+  if (PUBLIC_CLIENT_VARIABLES.has(name)) return true;
+  return name.startsWith("VITE_VERCEL_") && !SENSITIVE_VERCEL_VARIABLE_PATTERN.test(name);
+}
 
 const PROJECT_REF_PATTERN = /^[a-z0-9]{20}$/;
 const PUBLISHABLE_KEY_PATTERN = /^sb_publishable_[A-Za-z0-9_-]{20,200}$/;
@@ -136,7 +127,7 @@ function parseSupabaseUrl(value, supabaseEnvironment) {
 
 function validatePublicVariableNames(env) {
   for (const name of Object.keys(env)) {
-    if (name.startsWith("VITE_") && !PUBLIC_CLIENT_VARIABLES.has(name)) {
+    if (name.startsWith("VITE_") && !isAllowedPublicVariable(name)) {
       fail(`${name} não é uma variável pública permitida no bundle.`);
     }
   }

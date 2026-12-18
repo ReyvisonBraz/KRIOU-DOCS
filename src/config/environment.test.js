@@ -169,7 +169,7 @@ describe("resolveClientEnvironment", () => {
     })).supabaseConfigured).toBe(true);
   });
 
-  it("aceita variáveis públicas de sistema da Vercel e rejeita tokens não autorizados", () => {
+  it("aceita variáveis públicas de sistema da Vercel e rejeita tokens/segredos não autorizados", () => {
     expect(resolveBuildEnvironment({
       ...remoteEnvironment({
         VITE_APP_ENV: "production",
@@ -178,6 +178,7 @@ describe("resolveClientEnvironment", () => {
         VITE_VERCEL_ENV: "production",
         VITE_VERCEL_URL: "kriou-docs.vercel.app",
         VITE_VERCEL_GIT_REPO_ID: "123456789",
+        VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG: "{}",
       }),
       VERCEL_ENV: "production",
     }).projectRef).toBe(PRODUCTION_REF);
@@ -185,6 +186,14 @@ describe("resolveClientEnvironment", () => {
     expect(() => resolveClientEnvironment(remoteEnvironment({
       VITE_VERCEL_TOKEN: "segredo-nao-autorizado",
     }))).toThrow("VITE_VERCEL_TOKEN não é uma variável pública permitida");
+
+    expect(() => resolveClientEnvironment(remoteEnvironment({
+      VITE_VERCEL_SECRET: "segredo-nao-autorizado",
+    }))).toThrow("VITE_VERCEL_SECRET não é uma variável pública permitida");
+
+    expect(() => resolveClientEnvironment(remoteEnvironment({
+      VITE_VERCEL_OIDC_TOKEN: "segredo-nao-autorizado",
+    }))).toThrow("VITE_VERCEL_OIDC_TOKEN não é uma variável pública permitida");
   });
 
   it.each([

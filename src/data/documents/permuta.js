@@ -99,9 +99,9 @@ const permuta = {
   },
 
   clientNotes: [
-    "Na permuta, as despesas de transferência são divididas igualmente, salvo acordo diferente.",
-    "Se os bens tiverem valores diferentes, a diferença pode ser paga em dinheiro (torna).",
-    "Permuta de imóveis exige escritura pública se o valor ultrapassar 30 salários mínimos.",
+    "Salvo acordo diferente, cada parte paga metade das despesas com o instrumento da permuta.",
+    "Se os bens tiverem valores diferentes, descreva claramente eventual torna e a forma de pagamento.",
+    "A transferência de direitos reais sobre imóvel acima do limite legal pode exigir escritura pública. Confirme a forma com o cartório competente.",
   ],
 
   internalNotes: [],

@@ -55,6 +55,7 @@ const autorizacaoViagem = {
       icon: "user",
       fields: [
         field("nome_menor", "Nome Completo do Menor", "text", {
+          personName: true,
           required: true,
           placeholder: "Nome completo da criança/adolescente",
           example: "Pedro da Silva Santos",
@@ -88,6 +89,7 @@ const autorizacaoViagem = {
       icon: "user",
       fields: [
         field("nome_acompanhante", "Nome do Acompanhante", "text", {
+          personName: true,
           required: false,
           placeholder: "Nome de quem vai acompanhar o menor",
           example: "Ana Maria Santos",
@@ -208,9 +210,9 @@ const autorizacaoViagem = {
   },
 
   clientNotes: [
-    "Para viagens nacionais, menores de 16 anos precisam de autorização dos pais se viajarem sem eles.",
-    "Para viagens internacionais, a autorização DEVE ter firma reconhecida em cartório (obrigatório).",
-    "Leve sempre a certidão de nascimento original do menor junto com a autorização.",
+    "Para viagens nacionais, a autorização depende da idade, do destino e de quem acompanha o menor. Confira as regras e exceções do CNJ antes da viagem.",
+    "Para viagens internacionais, a autorização depende de quem acompanha o menor e do que consta no passaporte; quando exigida, pode haver opção física ou eletrônica (AEV).",
+    "Confira quais documentos de identidade a empresa de transporte exige e leve a autorização adequada ao caso.",
   ],
 
   internalNotes: [

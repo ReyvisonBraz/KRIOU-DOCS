@@ -16,7 +16,14 @@
  * filtrar no client-side tambem (defesa em profundidade).
  */
 
+import { TemplateService } from "./TemplateService";
 import { supabase } from "../lib/supabase";
+
+function freezeLegalTemplate(data, type) {
+  if (!data || data._templateSnapshot || !type) return data;
+  const template = TemplateService.getTemplateById(type);
+  return template ? { ...data, _templateSnapshot: template } : data;
+}
 
 // ─── Helpers internos ────────────────────────────────────────────────────────
 // Mapeia uma row do banco para o formato usado pelo frontend.
@@ -27,6 +34,8 @@ function mapDocumentRow(row) {
     type:             row.type,
     title:            row.title,
     code:             row.code,
+    revision:         row.revision || 1,
+    legacyCodes:      row.legacy_codes || [],
     template:         row.template,
     templateId:       row.template_id,
     templateName:     row.template_name,
@@ -49,6 +58,7 @@ function mapDocumentRow(row) {
     sensitiveEditSummary: row.sensitive_edit_summary || null,
     date:             new Date(row.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }),
     createdAt:        row.created_at,
+    updatedAt:        row.updated_at,
     userId:           row.user_id,
   };
 }
@@ -164,8 +174,12 @@ export const DocumentService = {
 
     return {
       ...doc,
+      legalData: data.legal_data || freezeLegalTemplate(doc.legalData, doc.documentType),
       id:        data.id,
-      code:      doc.code || null,
+      paymentStatus: data.payment_status || "pending",
+      code:      data.code || doc.code || null,
+      revision:  data.revision || 1,
+      updatedAt: data.updated_at || data.created_at,
       createdAt: data.created_at,
       date:      new Date(data.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }),
     };
@@ -196,7 +210,7 @@ export const DocumentService = {
       template_id:         docData.templateId || null,
       template_name:       docData.templateName || null,
       form_data:           docData.formData  || null,
-      legal_data:          docData.legalData  || null,
+      legal_data:          freezeLegalTemplate(docData.legalData, docData.documentType) || null,
       document_type:       docData.documentType || null,
       variant_id:          docData.variantId || null,
       variant_name:        docData.variantName || null,

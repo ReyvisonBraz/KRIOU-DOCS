@@ -92,6 +92,7 @@ function getFieldWeight(path) {
 }
 
 function shouldCollectField(path, value) {
+  if (["_templateSnapshot", "_canvasFieldsFingerprint", "_assistantReview", "_disabledFields"].includes(String(path).split(".")[0])) return false;
   if (value === null || value === undefined) return false;
   if (typeof value !== "string" && typeof value !== "number") return false;
   if (!String(value).trim()) return false;

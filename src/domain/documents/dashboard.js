@@ -26,7 +26,7 @@ function collectSearchableValues(value, values = [], seen = new WeakSet()) {
   Object.entries(value).forEach(([key, item]) => {
     // Metadados internos controlam o formulario, mas nao representam
     // informacoes que o cliente espera encontrar na busca.
-    if (!key.startsWith("_")) collectSearchableValues(item, values, seen);
+    if (!key.startsWith("_") || key === "_customCanvasBlocks") collectSearchableValues(item, values, seen);
   });
 
   return values;
@@ -43,11 +43,13 @@ function matchesInternalDocumentData(doc, rawQuery) {
 
   return searchableValues.some((value) => {
     if (normalizeName(value).includes(normalizedQuery)) return true;
-    return queryDigits.length >= 3 && value.replace(/\D/g, "").includes(queryDigits);
+    return /^[\d\s().+/-]+$/.test(rawQuery) && queryDigits.length >= 3 && value.replace(/\D/g, "").includes(queryDigits);
   });
 }
 
-function matchesSearch(doc, rawQuery) {
+export function matchesDocumentSearch(doc, rawQuery = "") {
+  rawQuery = rawQuery.trim();
+  if (!rawQuery) return true;
   const queryLower = rawQuery.toLowerCase();
   const digits = rawQuery.replace(/\D/g, "");
   const searchByCode = looksLikeCode(rawQuery);
@@ -63,7 +65,7 @@ function matchesSearch(doc, rawQuery) {
 
   const templateText = typeof doc.template === "string" ? doc.template : doc.template?.name || "";
   return [doc.title, templateText, doc.templateName, doc.documentTypeName, doc.variantName, doc.code]
-    .some((value) => value?.toLowerCase().includes(queryLower));
+    .some((value) => value != null && normalizeName(String(value)).includes(normalizeName(rawQuery)));
 }
 
 export function selectDashboardDocuments(documents, options = {}) {
@@ -82,7 +84,7 @@ export function selectDashboardDocuments(documents, options = {}) {
   if (filterType === "documentType") selected = selected.filter((doc) => doc.documentType === activeTab);
 
   const query = searchQuery.trim();
-  if (query) selected = selected.filter((doc) => matchesSearch(doc, query));
+  if (query) selected = selected.filter((doc) => matchesDocumentSearch(doc, query));
 
   return selected.sort((a, b) => {
     if (sortBy === "antigos") return documentTime(a) - documentTime(b);

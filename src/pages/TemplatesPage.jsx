@@ -34,15 +34,15 @@ const getInitialDocType = () => {
 };
 
 const LEGAL_DOC_COLORS = {
-  "compra-venda": { accent: "#14FFEC", bg: "#0D7377" },
-  "locacao": { accent: "#3498DB", bg: "#1E3A5F" },
-  "procuracao": { accent: "#A855F7", bg: "#533483" },
-  "doacao": { accent: "#FF6B81", bg: "#E94560" },
-  "recibo": { accent: "#F9A825", bg: "#00838F" },
-  "uniao-estavel": { accent: "#FF6B81", bg: "#C62828" },
-  "autorizacao-viagem": { accent: "#00D2D3", bg: "#0F3460" },
-  "comodato": { accent: "#95A5A6", bg: "#2C3E50" },
-  "permuta": { accent: "#F7C948", bg: "#E65100" },
+  "compra-venda": { accent: "#789681", bg: "#304840" },
+  "locacao": { accent: "#92AFC0", bg: "#34495A" },
+  "procuracao": { accent: "#AB9EBB", bg: "#4D4658" },
+  "doacao": { accent: "#C49A91", bg: "#754D48" },
+  "recibo": { accent: "#B9A77C", bg: "#443F36" },
+  "uniao-estavel": { accent: "#C49A91", bg: "#754D48" },
+  "autorizacao-viagem": { accent: "#8BB0A5", bg: "#315957" },
+  "comodato": { accent: "#ADB7B0", bg: "#4C5851" },
+  "permuta": { accent: "#C9A77A", bg: "#79574A" },
 };
 
 // ─── ResumeMiniPreview ──────────────────────────────────────────────────────
@@ -95,10 +95,10 @@ const TemplateCard = ({ template, onClick, onViewSpec }) => {
         borderRadius: 14,
         overflow: "hidden",
         transition: "transform 0.3s ease, box-shadow 0.3s ease",
-        transform: hovered ? "translateY(-6px)" : "translateY(0)",
+        transform: hovered ? "translateY(-2px)" : "translateY(0)",
         boxShadow: hovered
-          ? `0 20px 48px rgba(0,0,0,0.35), 0 0 0 1px ${template.accent}40`
-          : "0 2px 8px rgba(0,0,0,0.18)",
+          ? "0 10px 28px rgba(32,44,39,0.10), 0 0 0 1px var(--border-hover)"
+          : "0 1px 3px rgba(32,44,39,0.06), 0 0 0 1px var(--border)",
         outline: "none",
         position: "relative",
       }}
@@ -106,7 +106,7 @@ const TemplateCard = ({ template, onClick, onViewSpec }) => {
       {/* Preview area */}
       <div style={{
         height: 200,
-        background: `linear-gradient(155deg, ${template.color} 0%, ${template.color}DD 60%, ${template.color}AA 100%)`,
+          background: `linear-gradient(155deg, ${template.color} 0%, ${template.color}DD 60%, ${template.color}AA 100%)`,
         position: "relative",
         overflow: "hidden",
       }}>
@@ -129,8 +129,8 @@ const TemplateCard = ({ template, onClick, onViewSpec }) => {
           width: "72%", height: "68%", background: "var(--doc-thumb-bg)",
           borderRadius: 6, padding: 8,
           boxShadow: hovered
-            ? "0 10px 30px rgba(0,0,0,0.4)"
-            : "0 4px 14px rgba(0,0,0,0.25)",
+            ? "0 8px 20px rgba(32,44,39,0.15)"
+            : "0 3px 10px rgba(32,44,39,0.10)",
           transition: "all 0.3s ease",
         }}>
           <ResumeMiniPreview template={template} />
@@ -144,7 +144,7 @@ const TemplateCard = ({ template, onClick, onViewSpec }) => {
         {/* Hover overlay */}
         <div style={{
           position: "absolute", inset: 0,
-          background: "rgba(9,9,20,0.65)",
+          background: "rgba(32,44,39,0.58)",
           display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
           opacity: hovered ? 1 : 0,
           transition: "opacity 0.25s ease",
@@ -214,14 +214,14 @@ const TemplateSpecModal = ({ template, onClose, onSelect }) => {
   return (
     <>
       <div onClick={onClose} style={{
-        position: "fixed", inset: 0, zIndex: 999, background: "rgba(9,9,20,0.5)",
+        position: "fixed", inset: 0, zIndex: 999, background: "rgba(22,31,27,0.38)",
         animation: "modalFadeIn 0.2s ease",
       }} />
       <div style={{
         position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000,
         width: "100%", maxWidth: DRW,
         background: "var(--surface)", borderLeft: "1px solid var(--border)",
-        boxShadow: "-8px 0 48px rgba(0,0,0,0.3)",
+        boxShadow: "-8px 0 32px rgba(32,44,39,0.14)",
         display: "flex", flexDirection: "column",
         animation: "drawerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
       }}>
@@ -383,14 +383,14 @@ const LegalDocSpecModal = ({ doc, onClose, onCreate }) => {
   return (
     <>
       <div onClick={onClose} style={{
-        position: "fixed", inset: 0, zIndex: 999, background: "rgba(9,9,20,0.5)",
+        position: "fixed", inset: 0, zIndex: 999, background: "rgba(22,31,27,0.38)",
         animation: "modalFadeIn 0.2s ease",
       }} />
       <div style={{
         position: "fixed", top: 0, right: 0, bottom: 0, zIndex: 1000,
         width: "100%", maxWidth: DRW,
         background: "var(--surface)", borderLeft: "1px solid var(--border)",
-        boxShadow: "-8px 0 48px rgba(0,0,0,0.3)",
+        boxShadow: "-8px 0 32px rgba(32,44,39,0.14)",
         display: "flex", flexDirection: "column",
         animation: "drawerIn 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
       }}>
@@ -501,7 +501,7 @@ const LegalDocSpecModal = ({ doc, onClose, onCreate }) => {
               </div>
             )}
             {spec.commonIssues && (
-              <div style={{ padding: 16, borderRadius: 10, marginBottom: 18, background: "rgba(244,63,94,0.06)", border: "1px solid rgba(244,63,94,0.12)" }}>
+              <div style={{ padding: 16, borderRadius: 10, marginBottom: 18, background: "color-mix(in srgb, var(--warning) 8%, var(--surface))", border: "1px solid color-mix(in srgb, var(--warning) 18%, var(--border))" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
                   <Icon name="AlertTriangle" className="w-4 h-4" style={{ color: "var(--coral)" }} />
                   <span style={{ fontSize: 11, fontWeight: 700, color: "var(--coral)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Pontos de atenção</span>
@@ -601,14 +601,14 @@ const TemplatesPage = () => {
       alignItems: "center", justifyContent: "center",
       padding: "32px 20px", position: "relative", overflow: "hidden",
     }}>
-      <div style={{ position: "absolute", top: "10%", left: "15%", width: 520, height: 520, background: "radial-gradient(circle, rgba(244,63,94,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", bottom: "10%", right: "10%", width: 440, height: 440, background: "radial-gradient(circle, rgba(20,184,166,0.05) 0%, transparent 70%)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", top: "10%", left: "15%", width: 520, height: 520, background: "radial-gradient(circle, color-mix(in srgb, var(--coral) 7%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", bottom: "10%", right: "10%", width: 440, height: 440, background: "radial-gradient(circle, color-mix(in srgb, var(--teal) 6%, transparent) 0%, transparent 70%)", pointerEvents: "none" }} />
 
       {/* Heading */}
       <div style={{ textAlign: "center", marginBottom: 40, position: "relative", zIndex: 1 }}>
         <span style={{
           display: "inline-block", padding: "6px 18px", borderRadius: 100,
-          background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.18)",
+          background: "color-mix(in srgb, var(--coral) 9%, var(--surface))", border: "1px solid color-mix(in srgb, var(--coral) 18%, var(--border))",
           fontSize: 11, fontWeight: 700, color: "var(--coral)",
           letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 18,
         }}>
@@ -650,19 +650,19 @@ const TemplatesPage = () => {
             borderRadius: 16, border: "none",
             background: "var(--surface)", overflow: "hidden",
             transition: "transform 0.3s ease, box-shadow 0.3s ease",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.16)",
+            boxShadow: "var(--card-shadow)",
             outline: "none",
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 20px 40px rgba(244,63,94,0.15), 0 4px 16px rgba(0,0,0,0.2)"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.16)"; }}
-          onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px var(--coral), 0 20px 40px rgba(244,63,94,0.15)"; }}
-          onBlur={(e) => { e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.16)"; }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 10px 28px rgba(32,44,39,0.10)"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "var(--card-shadow)"; }}
+          onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px color-mix(in srgb, var(--coral) 28%, transparent), var(--card-shadow)"; }}
+          onBlur={(e) => { e.currentTarget.style.boxShadow = "var(--card-shadow)"; }}
         >
           <div style={{ width: "100%", height: 5, background: "var(--coral)", flexShrink: 0 }} />
           <div className="tpl-cat-card-inner" style={{ padding: "28px 24px", flex: 1, display: "flex", flexDirection: "column" }}>
             <div className="tpl-cat-icon" style={{
               width: 56, height: 56, borderRadius: 14, marginBottom: 18,
-              background: "rgba(244,63,94,0.12)",
+              background: "color-mix(in srgb, var(--coral) 10%, var(--surface))",
               display: "flex", alignItems: "center", justifyContent: "center",
             }}>
               <Icon name="User" className="w-6 h-6" style={{ color: "var(--coral)" }} />
@@ -676,7 +676,7 @@ const TemplatesPage = () => {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <span style={{
                 padding: "5px 14px", borderRadius: 100, fontSize: 12, fontWeight: 700,
-                background: "rgba(244,63,94,0.12)", color: "var(--coral)",
+                background: "color-mix(in srgb, var(--coral) 10%, var(--surface))", color: "var(--coral)",
               }}>
                 {RESUME_TEMPLATES.length} modelos
               </span>
@@ -699,19 +699,19 @@ const TemplatesPage = () => {
             borderRadius: 16, border: "none",
             background: "var(--surface)", overflow: "hidden",
             transition: "transform 0.3s ease, box-shadow 0.3s ease",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.16)",
+            boxShadow: "var(--card-shadow)",
             outline: "none",
           }}
-          onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-5px)"; e.currentTarget.style.boxShadow = "0 20px 40px rgba(20,184,166,0.15), 0 4px 16px rgba(0,0,0,0.2)"; }}
-          onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.16)"; }}
-          onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px var(--teal), 0 20px 40px rgba(20,184,166,0.15)"; }}
-          onBlur={(e) => { e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.16)"; }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = "0 10px 28px rgba(32,44,39,0.10)"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.boxShadow = "var(--card-shadow)"; }}
+          onFocus={(e) => { e.currentTarget.style.boxShadow = "0 0 0 3px color-mix(in srgb, var(--teal) 28%, transparent), var(--card-shadow)"; }}
+          onBlur={(e) => { e.currentTarget.style.boxShadow = "var(--card-shadow)"; }}
         >
           <div style={{ width: "100%", height: 5, background: "var(--teal)", flexShrink: 0 }} />
           <div className="tpl-cat-card-inner" style={{ padding: "28px 24px", flex: 1, display: "flex", flexDirection: "column" }}>
             <div className="tpl-cat-icon" style={{
               width: 56, height: 56, borderRadius: 14, marginBottom: 18,
-              background: "rgba(20,184,166,0.12)",
+              background: "color-mix(in srgb, var(--teal) 10%, var(--surface))",
               display: "flex", alignItems: "center", justifyContent: "center",
             }}>
               <Icon name="FileText" className="w-6 h-6" style={{ color: "var(--teal)" }} />
@@ -725,7 +725,7 @@ const TemplatesPage = () => {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <span style={{
                 padding: "5px 14px", borderRadius: 100, fontSize: 12, fontWeight: 700,
-                background: "rgba(20,184,166,0.12)", color: "var(--teal)",
+                background: "color-mix(in srgb, var(--teal) 10%, var(--surface))", color: "var(--teal)",
               }}>
                 {getAvailableDocuments().length} tipos
               </span>
@@ -764,7 +764,7 @@ const TemplatesPage = () => {
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
               <div style={{
                 width: 32, height: 32, borderRadius: 10,
-                background: "rgba(244,63,94,0.12)",
+                background: "color-mix(in srgb, var(--coral) 10%, var(--surface))",
                 display: "flex", alignItems: "center", justifyContent: "center",
               }}>
                 <Icon name="User" className="w-4 h-4" style={{ color: "var(--coral)" }} />
@@ -863,7 +863,7 @@ const TemplatesPage = () => {
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                 <div style={{
                   width: 36, height: 36, borderRadius: 10,
-                  background: "rgba(20,184,166,0.12)",
+                  background: "color-mix(in srgb, var(--teal) 10%, var(--surface))",
                   display: "flex", alignItems: "center", justifyContent: "center",
                 }}>
                   <Icon name="FileText" className="w-5 h-5" style={{ color: "var(--teal)" }} />
@@ -1124,7 +1124,7 @@ const TemplatesPage = () => {
         }}>
           <div style={{
             width: 40, height: 40, borderRadius: 10,
-            background: "rgba(20,184,166,0.1)",
+            background: "color-mix(in srgb, var(--teal) 10%, var(--surface))",
             display: "flex", alignItems: "center", justifyContent: "center",
             flexShrink: 0,
           }}>

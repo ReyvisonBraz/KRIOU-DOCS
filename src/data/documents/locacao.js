@@ -201,11 +201,14 @@ const locacao = {
   },
 
   clientNotes: [
-    "O contrato de aluguel deve ter no mínimo 30 meses para garantir direito à renovação automática.",
-    "A caução será devolvida ao final do contrato se não houver danos ao imóvel.",
+    "O prazo de 30 meses não é mínimo para todo aluguel. Os efeitos do prazo variam conforme o tipo de locação e o contrato; confira a regra aplicável antes de definir.",
+    "A devolução da caução depende da modalidade de garantia, de débitos e das condições de entrega previstas. Faça vistoria e guarde os comprovantes.",
     "Fotografe o imóvel no início da locação para documentar o estado atual.",
-    "O reajuste do aluguel só pode ocorrer uma vez por ano, conforme índice combinado.",
+    "O reajuste não pode ter periodicidade inferior a um ano. Indique no contrato o índice e a data de referência combinados.",
   ],
+  clientNotesByVariant: {
+    comercial: ["A renovação judicial de locação comercial tem requisitos próprios, incluindo prazos e continuidade da atividade. Confira o art. 51 da Lei do Inquilinato antes de depender desse direito."],
+  },
 
   internalNotes: [
     "Verificar se o imóvel residencial atende à Lei do Inquilinato (Lei nº 8.245/1991)",

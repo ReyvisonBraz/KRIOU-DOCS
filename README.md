@@ -8,7 +8,9 @@ comodato, permuta e prestação de serviços).
 O usuário entra com Google, preenche o formulário com salvamento automático, visualiza o
 resultado, paga **R$ 9,90 por documento** via Mercado Pago e baixa o PDF ou recebe por e-mail.
 
-📍 **Estado atual:** [STATUS.md](STATUS.md) · 🗺️ **O que falta:** [ROADMAP.md](ROADMAP.md)
+📍 **Retomar trabalho entre terminais/IA:** [guia compartilhado](docs/FOCO-PROXIMA-FASE.md) · [instruções para agentes](AGENTS.md)
+
+Estado e roadmap histórico: [STATUS.md](STATUS.md) · [ROADMAP.md](ROADMAP.md)
 
 ---
 

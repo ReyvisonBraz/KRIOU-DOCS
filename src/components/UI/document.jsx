@@ -3,10 +3,8 @@
  * KRIOU DOCS — Document Card Component
  * ============================================
  * DocumentCard — card reutilizável para currículos e docs jurídicos
- * com design editorial de luxo.
+ * com superfície limpa e ação prioritária clara.
  *
- * Paleta: navy (#090914 → #14142B), coral (#F43F5E), gold (#D4AF37), teal (#14B8A6)
- * Tipografia: Outfit (display) + Plus Jakarta Sans (body)
  *
  * @module components/ui/document
  */
@@ -22,7 +20,7 @@ import {
 
 // ── Design tokens ──
 const EASE = "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)";
-const RAD_LG = "14px";
+const RAD_LG = "12px";
 const RAD_SM = "8px";
 const TOQUE = 44;
 
@@ -90,6 +88,7 @@ function resolveAccent(doc) {
 export const DocumentCard = ({
   doc,
   onClick,
+  onOpenCanvas,
   onDelete,
   onArchive,
   onDownload,
@@ -114,7 +113,7 @@ export const DocumentCard = ({
   const statusVariant = {
     paid: "teal",
     pending_payment: "gold",
-    payment_failed: "coral",
+    payment_failed: "danger",
     draft: "default",
     unpaid: "gold",
   }[accessStatus] || "default";
@@ -145,14 +144,12 @@ export const DocumentCard = ({
         position: "relative",
         cursor: "pointer",
         background: hover ? "var(--surface-hover)" : "var(--surface)",
-        border: `1px solid ${isPaid ? "rgba(20,184,166,0.55)" : hover ? "var(--border-hover)" : "var(--border)"}`,
+        border: `1px solid ${hover ? "var(--border-hover)" : "var(--border)"}`,
         borderRadius: RAD_LG,
         overflow: "hidden",
         transition: EASE,
-        boxShadow: hover
-          ? "0 8px 32px rgba(244,63,94,0.12), 0 2px 8px rgba(0,0,0,0.3)"
-          : "0 1px 3px rgba(0,0,0,0.2)",
-        transform: hover ? "translateY(-2px)" : "translateY(0)",
+        boxShadow: hover ? "var(--card-shadow)" : "none",
+        transform: hover ? "translateY(-1px)" : "translateY(0)",
         animationDelay: `${animationDelay}s`,
         outline: "none",
       }}
@@ -160,7 +157,7 @@ export const DocumentCard = ({
       {isPaid && (
         <div style={{
           padding: "7px 14px", background: "rgba(20,184,166,0.12)", color: "var(--teal)",
-          fontSize: 10, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase",
+          fontSize: 10, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase",
           display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
         }}>
           <Icon name="Check" className="w-3.5 h-3.5" /> Documento pago · edição liberada
@@ -169,7 +166,7 @@ export const DocumentCard = ({
       {!isPaid && unlimitedAccess && (
         <div style={{
           padding: "7px 14px", background: "rgba(212,175,55,0.12)", color: "var(--gold)",
-          fontSize: 10, fontWeight: 900, letterSpacing: "0.08em", textTransform: "uppercase",
+          fontSize: 10, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase",
           display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
         }}>
           <Icon name="Shield" className="w-3.5 h-3.5" /> Conta admin · download ilimitado
@@ -273,7 +270,7 @@ export const DocumentCard = ({
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.color = "var(--danger)";
-            e.currentTarget.style.background = "rgba(244,63,94,0.12)";
+            e.currentTarget.style.background = "color-mix(in srgb, var(--danger) 10%, transparent)";
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.color = "var(--text-faint)";
@@ -391,8 +388,8 @@ export const DocumentCard = ({
             marginTop: 10,
             padding: "4px 9px",
             borderRadius: 999,
-            background: "rgba(212,175,55,0.10)",
-            border: "1px solid rgba(212,175,55,0.20)",
+            background: "color-mix(in srgb, var(--gold) 10%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--gold) 20%, transparent)",
             color: "var(--gold)",
             fontSize: 10,
             fontWeight: 800,
@@ -427,8 +424,22 @@ export const DocumentCard = ({
             }}
             title="Editar o conteúdo deste documento"
           >
-            <Icon name="Edit" className="w-4 h-4" /> Editar documento
+            <Icon name="Edit" className="w-4 h-4" /> Editar
           </button>
+          {onOpenCanvas && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onOpenCanvas(doc); }}
+              style={{
+                minHeight: TOQUE, padding: "0 12px", borderRadius: 9,
+                border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text)",
+                display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
+                fontSize: 11, fontWeight: 700, fontFamily: "var(--font-body)",
+              }}
+              title="Abrir direto no Canvas A4 interativo"
+            >
+              <Icon name="FileText" className="w-4 h-4" /> Canvas A4
+            </button>
+          )}
           {onRename && (
             <ActionBtn icon="Edit" label="Renomear" onClick={(e) => { e.stopPropagation(); onRename(doc); }} accent={accent} />
           )}

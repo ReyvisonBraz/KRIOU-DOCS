@@ -4,27 +4,26 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#090914" />
+    <meta name="theme-color" content="#F4F6F3" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Kriou Docs — Documentos Profissionais</title>
     <!--
-      Aplica o tema ANTES da primeira pintura.
-      Sem isto a pagina pinta escura e so troca quando o React monta,
-      causando um flash a cada carregamento para quem usa o tema claro.
+      Aplica o tema ANTES da primeira pintura para evitar troca de cores
+      depois que a interface já apareceu.
       Mantenha a chave e as cores em sincronia com src/components/Theme.jsx.
     -->
     <script>
       (function () {
         try {
-          var mode = localStorage.getItem("kriou_theme") === "light" ? "light" : "dark";
+          var mode = localStorage.getItem("kriou_theme") === "dark" ? "dark" : "light";
           var root = document.documentElement;
           root.dataset.theme = mode;
           root.style.colorScheme = mode;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", mode === "light" ? "#F5F7FA" : "#090914");
+          if (meta) meta.setAttribute("content", mode === "light" ? "#F4F6F3" : "#171D1A");
         } catch (e) {
-          /* localStorage bloqueado: segue no tema escuro padrao */
+          /* localStorage bloqueado: segue no tema claro padrão */
         }
       })();
     </script>

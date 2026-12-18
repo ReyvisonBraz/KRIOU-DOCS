@@ -30,6 +30,7 @@ import { DocumentService } from "../services/DocumentService";
 import { sanitizeFormData } from "../utils/sanitization";
 import { useAutoSave } from "../hooks/useAutoSave";
 import { generateDocumentCode } from "../utils/documentCode";
+import { hasMeaningfulResumeDraft } from "../domain/documents/drafts";
 
 const ResumeContext = createContext(null);
 
@@ -56,7 +57,7 @@ export const ResumeProvider = ({ children, userId, isLoading }) => {
 
   // Funcao de auto-save — persiste localmente e sincroniza com nuvem
   const saveFn = useCallback((data) => {
-    if (!isReadyRef.current) return;
+    if (!isReadyRef.current || !hasMeaningfulResumeDraft(data)) return;
     const sanitized = sanitizeFormData(data);
     StorageService.saveDraft(sanitized, userId, "resume");
     DocumentService.saveDraft(userId, "resume", sanitized, currentStep).catch(() => {});
@@ -143,12 +144,14 @@ export const ResumeProvider = ({ children, userId, isLoading }) => {
     if (options.sensitiveEditSummary) docPayload.sensitiveEditSummary = options.sensitiveEditSummary;
 
     try {
-      await DocumentService.update(documentId, docPayload, userId);
+      const row = await DocumentService.update(documentId, docPayload, userId);
+      const saved = { ...userDocsRef.current.find(doc => doc.id === documentId), ...docPayload, legalData: row?.legal_data || docPayload.legalData, updatedAt: row?.updated_at, revision: row?.revision || 1, code: row?.code || userDocsRef.current.find(doc => doc.id === documentId)?.code };
       setUserDocuments((prev) => prev.map((doc) =>
-        doc.id === documentId ? { ...doc, ...docPayload } : doc
+        doc.id === documentId ? saved : doc
       ));
       StorageService.clearDraft(userId, docType);
       setEditingDocId(null);
+      return saved;
     } catch (err) {
       console.error("[ResumeContext][ERRO] updateDocument:", err.message);
       throw err;

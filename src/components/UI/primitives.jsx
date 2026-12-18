@@ -2,9 +2,7 @@
  * ============================================
  * KRIOU DOCS — Primitivos de UI Premium
  * ============================================
- * Componentes base refinados com design editorial de luxo.
- * Paleta: navy profundo (#090914), coral (#F43F5E), ouro (#D4AF37).
- * Tipografia: Outfit (display) + Plus Jakarta Sans (corpo).
+ * Componentes base com superfícies calmas, foco claro e cores semânticas.
  *
  * Princípios:
  * - Sem glassmorphism, sem texto gradiente, sem bordas laterais
@@ -30,7 +28,7 @@ const injetaEstilos = () => {
     // Keyframes do spinner
     "@keyframes kriou-spin{to{transform:rotate(360deg)}}",
     // Anel de foco via teclado — aplicado em elementos interativos
-    ".kf:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(244,63,94,.38)}",
+    ".kf:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 32%,transparent)}",
   ].join("");
   document.head.appendChild(el);
   estilosInjetados = true;
@@ -72,8 +70,8 @@ export const Button = ({
       color: "#fff",
       fontWeight: 700,
       boxShadow: hover && !disabled
-        ? "0 6px 24px rgba(244,63,94,0.42)"
-        : "0 4px 16px rgba(244,63,94,0.32)",
+        ? "0 5px 16px rgba(31,50,40,0.14)"
+        : "0 1px 2px rgba(31,50,40,0.10)",
       transform: hover && !disabled ? "translateY(-1px)" : "translateY(0)",
     },
     secondary: {
@@ -188,9 +186,7 @@ export const Card = ({
         borderRadius: RAD_LG,
         cursor: interativo ? "pointer" : "default",
         transition: EASE,
-        boxShadow: hover && interativo
-          ? "0 6px 28px rgba(0,0,0,0.28)"
-          : "none",
+        boxShadow: hover && interativo ? "var(--card-shadow)" : "none",
         ...style,
       }}
       {...props}
@@ -214,9 +210,10 @@ export const Badge = ({
 
   // Mapa de cores por variante — fundo translúcido + cor do texto
   const mapaBadge = {
-    coral:   { background: "rgba(244,63,94,0.14)",  color: "var(--coral)" },
-    teal:    { background: "rgba(20,184,166,0.14)",  color: "var(--teal)" },
-    gold:    { background: "rgba(212,175,55,0.14)",  color: "var(--gold)" },
+    coral:   { background: "color-mix(in srgb, var(--coral) 11%, transparent)",  color: "var(--coral)" },
+    teal:    { background: "color-mix(in srgb, var(--teal) 11%, transparent)",  color: "var(--teal)" },
+    gold:    { background: "color-mix(in srgb, var(--gold) 12%, transparent)",  color: "var(--gold)" },
+    danger:  { background: "color-mix(in srgb, var(--danger) 11%, transparent)", color: "var(--danger)" },
     default: { background: "var(--surface-3)",         color: "var(--text-muted)" },
   };
 

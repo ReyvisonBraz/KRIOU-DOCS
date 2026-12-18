@@ -13,13 +13,27 @@ async function invoke(action, params = {}) {
     body: { action, ...params },
   });
 
-  if (error) throw new Error(error.message || `Falha ao executar admin/${action}`);
+  if (error) {
+    let details;
+    try { details = await error.context?.json(); } catch { /* Usa o erro de transporte. */ }
+    throw new Error(details?.error || error.message || `Falha ao executar admin/${action}`);
+  }
   if (data?.error) throw new Error(data.error);
 
   return data;
 }
 
 export const AdminService = {
+  getDocuments({ page = 1, search = "", userId = null } = {}) {
+    return invoke("documents", { page, search, userId });
+  },
+  getDocument(documentId) { return invoke("document", { documentId }); },
+  saveDocument(documentId, payload, expectedUpdatedAt, reason) {
+    return invoke("save-document", { documentId, payload, expectedUpdatedAt, reason });
+  },
+  getDocumentVersion(documentId, versionId) { return invoke("document-version", { documentId, versionId }); },
+  restoreDocumentVersion(documentId, versionId, expectedUpdatedAt, reason) { return invoke("restore-document-version", { documentId, versionId, expectedUpdatedAt, reason }); },
+  getDocumentVersions(documentId, beforeId = null) { return invoke("document-versions", { documentId, beforeId }); },
   getStats() {
     return invoke("stats");
   },

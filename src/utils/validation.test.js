@@ -4,7 +4,7 @@
  * ============================================
  */
 import { describe, it, expect } from "vitest";
-import { validateCpf, VALIDATION_RULES, validateStep, getStepStatus } from "./validation";
+import { validateCpf, validateCnpj, validateCpfOrCnpj, VALIDATION_RULES, validateStep, getStepStatus } from "./validation";
 
 // ─── validateCpf ───
 describe("validateCpf", () => {
@@ -239,5 +239,23 @@ describe("getStepStatus", () => {
   it("retorna isComplete=true quando há dados preenchidos", () => {
     const status = getStepStatus(0, validStep0Data);
     expect(status.isComplete).toBe(true);
+  });
+});
+
+describe("validateCnpj & validateCpfOrCnpj", () => {
+  it("aceita CNPJ válido formatado ou apenas dígitos e rejeita inválidos", () => {
+    expect(validateCnpj("11.222.333/0001-81")).toBe(true);
+    expect(validateCnpj("11222333000181")).toBe(true);
+    expect(validateCnpj("11.222.333/0001-82")).toBe(false);
+    expect(validateCnpj("00.000.000/0000-00")).toBe(false);
+    expect(validateCnpj("1234")).toBe(false);
+  });
+
+  it("valida CPF ou CNPJ conforme quantidade de dígitos", () => {
+    expect(validateCpfOrCnpj("529.982.247-25")).toBe(true);
+    expect(validateCpfOrCnpj("11.222.333/0001-81")).toBe(true);
+    expect(validateCpfOrCnpj("529.982.247-26")).toBe(false);
+    expect(VALIDATION_RULES.cnpj("11.222.333/0001-81")).toBe(true);
+    expect(VALIDATION_RULES.cpfOrCnpj("11.222.333/0001-81")).toBe(true);
   });
 });

@@ -35,8 +35,11 @@ import comodato from "./documents/comodato.js";
 import permuta from "./documents/permuta.js";
 import prestacaoServicos from "./documents/prestacao-servicos.js";
 import { applyPortugueseCleanup } from "../utils/textCleanup.js";
+import { derivePartyCpfKey } from "../domain/documents/documentLayout.js";
+import { isFieldVisible } from "../domain/documents/fieldVisibility.js";
+import { TemplateService } from "../services/TemplateService.js";
 
-// ─── Lista completa de documentos ───────────────────────────────────────────
+// ─── Lista completa de documentos (seeds base) ──────────────────────────────
 export const LEGAL_DOCUMENTS = [
   compraVenda,
   locacao,
@@ -50,17 +53,19 @@ export const LEGAL_DOCUMENTS = [
   prestacaoServicos,
 ];
 
-// ─── Helpers para acesso fácil ──────────────────────────────────────────────
+// ─── Helpers para acesso fácil (integrados ao TemplateService dinâmico) ─────
 
 /**
- * Busca documento por ID
+ * Busca documento por ID (inclui edições feitas no Painel Administrador)
  */
-export const getDocumentById = (id) => LEGAL_DOCUMENTS.find((doc) => doc.id === id);
+export const getDocumentById = (id) =>
+  TemplateService.getTemplateById(id) || LEGAL_DOCUMENTS.find((doc) => doc.id === id);
 
 /**
- * Retorna todos os documentos disponíveis
+ * Retorna os documentos ativos no catálogo.
+ * No protótipo inicial, exibe apenas "Compra e Venda" (ou outros ativados no Admin).
  */
-export const getAvailableDocuments = () => LEGAL_DOCUMENTS.filter((doc) => doc.available);
+export const getAvailableDocuments = () => TemplateService.getActiveTemplates();
 
 /**
  * Retorna todas as seções de um documento para uma variante específica,
@@ -183,8 +188,8 @@ const normalizeForumLocation = (value) => String(value || "")
  * O motor de limpeza em src/utils/textCleanup.js remove artefatos gramaticais
  * (palavras órfãs, vírgulas duplas, preposições pendentes, etc.).
  */
-export const getDocumentBody = (docId, variantId, formData = {}, disabledFields = {}) => {
-  const doc = getDocumentById(docId);
+export const getDocumentBody = (docId, variantId, formData = {}, disabledFields = {}, templateOverride = null) => {
+  const doc = formData?._templateSnapshot?.documentBody ? formData._templateSnapshot : templateOverride?.documentBody ? templateOverride : getDocumentById(docId);
   if (!doc?.documentBody) return null;
 
   const template = doc.documentBody[variantId];
@@ -372,10 +377,21 @@ export const getDocumentBody = (docId, variantId, formData = {}, disabledFields 
         return {
           ...block,
           parties: block.parties
-            .map((p) => ({
-              ...p,
-              name: formData[p.fieldKey] || (p.optional ? null : "[Nome não informado]"),
-            }))
+            .map((p) => {
+              const candidateKeys = [
+                ...(p.cpfKey ? [p.cpfKey] : []),
+                ...derivePartyCpfKey(p.fieldKey),
+              ];
+              const resolvedCpfKey = candidateKeys.find(
+                (key) => !disabledFields[key] && formData[key] && String(formData[key]).trim() !== "",
+              );
+              const resolvedCpf = resolvedCpfKey ? String(formData[resolvedCpfKey]).trim() : (p.cpf || "");
+              return {
+                ...p,
+                name: formData[p.fieldKey] || (p.optional ? null : "[Nome não informado]"),
+                cpf: resolvedCpf,
+              };
+            })
             .filter((p) => p.name !== null),
         };
 
@@ -389,11 +405,13 @@ export const getDocumentBody = (docId, variantId, formData = {}, disabledFields 
  * Valida os campos preenchidos de um documento
  */
 export const validateFields = (docId, variantId, formData, disabledFields = {}) => {
-  const required = getRequiredFields(docId, variantId);
+  const snapshot = formData._templateSnapshot;
+  const required = snapshot ? [...(snapshot.commonSections || []),...(snapshot.variantSections?.[variantId] || [])].flatMap(section=>section.fields || []).filter(field=>field.required) : getRequiredFields(docId, variantId);
   const errors = {};
 
   required.forEach((f) => {
     if (disabledFields[f.key]) return; // campo desabilitado, não valida
+    if (!isFieldVisible(f, formData)) return; // campo oculto por regra showIf
     const value = formData[f.key];
     if (!value || (typeof value === "string" && value.trim() === "")) {
       errors[f.key] = `${f.label} é obrigatório`;

@@ -2,7 +2,7 @@
  * ============================================
  * KRIOU DOCS - Theme Provider
  * ============================================
- * Alterna entre tema escuro (padrão) e claro.
+ * Alterna entre tema claro (padrão) e escuro.
  *
  * A preferência é persistida em localStorage sob a chave `kriou_theme`
  * e aplicada como atributo `data-theme` no <html>.
@@ -31,16 +31,16 @@ export { THEME_STORAGE_KEY };
 // Cor da barra do navegador no celular, por tema.
 // Deve espelhar --navy de src/index.css e o script inline de index.html.
 const THEME_COLORS = {
-  dark:  "#090914",
-  light: "#F5F7FA",
+  dark:  "#171D1A",
+  light: "#F4F6F3",
 };
 
 const readStoredMode = () => {
-  if (typeof window === "undefined") return "dark";
+  if (typeof window === "undefined") return "light";
   try {
-    return window.localStorage?.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+    return window.localStorage?.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 };
 

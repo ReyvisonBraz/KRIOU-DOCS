@@ -169,6 +169,24 @@ describe("resolveClientEnvironment", () => {
     })).supabaseConfigured).toBe(true);
   });
 
+  it("aceita variáveis públicas de sistema da Vercel e rejeita tokens não autorizados", () => {
+    expect(resolveBuildEnvironment({
+      ...remoteEnvironment({
+        VITE_APP_ENV: "production",
+        VITE_SUPABASE_ENV: "production",
+        VITE_SUPABASE_URL: `https://${PRODUCTION_REF}.supabase.co`,
+        VITE_VERCEL_ENV: "production",
+        VITE_VERCEL_URL: "kriou-docs.vercel.app",
+        VITE_VERCEL_GIT_REPO_ID: "123456789",
+      }),
+      VERCEL_ENV: "production",
+    }).projectRef).toBe(PRODUCTION_REF);
+
+    expect(() => resolveClientEnvironment(remoteEnvironment({
+      VITE_VERCEL_TOKEN: "segredo-nao-autorizado",
+    }))).toThrow("VITE_VERCEL_TOKEN não é uma variável pública permitida");
+  });
+
   it.each([
     `https://user:pass@${STAGING_REF}.supabase.co`,
     `https://${STAGING_REF}.supabase.co:444`,

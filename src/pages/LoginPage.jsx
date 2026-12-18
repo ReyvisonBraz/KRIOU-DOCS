@@ -5,20 +5,27 @@
  * Tela de acesso do cliente com preview do produto.
  */
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useApp } from "../context/AppContext";
 import { Icon } from "../components/Icons";
 import { ThemeToggle } from "../components/ThemeToggle";
 import showToast from "../utils/toast";
 
 const LoginPage = () => {
-  const { navigate, signInWithGoogle } = useApp();
+  const { navigate, signInWithGoogle, userId } = useApp();
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (userId) {
+      navigate("dashboard", { replace: true });
+    }
+  }, [userId, navigate]);
 
   const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
       await signInWithGoogle();
+      navigate("dashboard", { replace: true });
     } catch (err) {
       console.error("[LoginPage] Google OAuth error:", err);
       showToast.error("Erro ao iniciar login. Tente novamente.");
@@ -43,8 +50,8 @@ const LoginPage = () => {
           justify-content: space-between;
           border-right: 1px solid var(--border);
           background:
-            linear-gradient(130deg, rgba(20,184,166,0.12), transparent 38%),
-            linear-gradient(25deg, rgba(244,63,94,0.13), transparent 34%),
+            linear-gradient(130deg, color-mix(in srgb, var(--teal) 6%, transparent), transparent 38%),
+            linear-gradient(25deg, color-mix(in srgb, var(--gold) 5%, transparent), transparent 34%),
             var(--navy-light);
         }
         .login-preview-grid {
@@ -57,18 +64,18 @@ const LoginPage = () => {
         .login-pdf {
           min-height: 470px;
           border-radius: 10px;
-          background: #fbfaf6;
-          color: #171722;
-          box-shadow: 0 30px 90px rgba(0,0,0,0.42);
+          background: #fff;
+          color: #202C27;
+          box-shadow: 0 18px 44px rgba(31,50,40,0.12);
           overflow: hidden;
           transform: rotate(-2deg);
         }
         .login-panel {
-          border: 1px solid rgba(255,255,255,0.11);
-          background: rgba(26,26,54,0.88);
-          border-radius: 18px;
+          border: 1px solid var(--border);
+          background: var(--surface);
+          border-radius: 14px;
           padding: 18px;
-          box-shadow: 0 24px 70px rgba(0,0,0,0.32);
+          box-shadow: var(--card-shadow);
         }
         .login-form-wrap {
           display: flex;
@@ -119,17 +126,17 @@ const LoginPage = () => {
             <div className="login-preview-grid">
               <div className="login-pdf">
                 <div style={{ padding: "38px 38px 18px", textAlign: "center" }}>
-                  <div style={{ height: 2, width: 118, margin: "0 auto 20px", background: "#b59b49" }} />
-                  <div style={{ color: "#8b3a3a", fontFamily: "Times New Roman, serif", fontSize: 24, fontWeight: 700 }}>CONTRATO</div>
-                  <div style={{ height: 1, width: 76, margin: "22px auto 0", background: "#d4af37" }} />
+                  <div style={{ height: 2, width: 118, margin: "0 auto 20px", background: "var(--doc-gold)" }} />
+                  <div style={{ color: "#26342D", fontFamily: "Georgia, serif", fontSize: 24, fontWeight: 700 }}>CONTRATO</div>
+                  <div style={{ height: 1, width: 76, margin: "22px auto 0", background: "var(--doc-gold)" }} />
                 </div>
-                <div style={{ margin: "0 32px", padding: "12px 16px", borderLeft: "4px solid #a58737", background: "#faf7ee", border: "1px solid #e8e1cf" }}>
-                  <div style={{ fontSize: 10, fontWeight: 800, color: "#a58737", marginBottom: 7 }}>FUNDAMENTO LEGAL</div>
+                <div style={{ margin: "0 32px", padding: "12px 16px", borderLeft: "3px solid var(--doc-gold)", background: "#F7F5EF", border: "1px solid #E8E4D9" }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: "#8B7148", marginBottom: 7 }}>FUNDAMENTO LEGAL</div>
                   <div style={{ height: 6, width: "82%", background: "#15151f", opacity: 0.16, borderRadius: 10 }} />
                 </div>
                 <div style={{ padding: "24px 32px", display: "grid", gap: 9 }}>
                   {[98, 88, 94, 78, 100, 64].map((w) => (
-                    <div key={w} style={{ width: `${w}%`, height: 7, borderRadius: 10, background: "#15151f", opacity: 0.14 }} />
+                    <div key={w} style={{ width: `${w}%`, height: 7, borderRadius: 10, background: "#24322A", opacity: 0.14 }} />
                   ))}
                 </div>
                 <div style={{ padding: "10px 32px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22 }}>
@@ -137,7 +144,7 @@ const LoginPage = () => {
                     <div key={label}>
                       <div style={{ borderTop: "1px dashed #30303a", height: 13 }} />
                       <div style={{ height: 6, width: "68%", margin: "0 auto 6px", borderRadius: 10, background: "#15151f", opacity: 0.13 }} />
-                      <div style={{ fontSize: 8, fontWeight: 800, color: "#a58737", textAlign: "center" }}>{label}</div>
+                      <div style={{ fontSize: 8, fontWeight: 700, color: "#8B7148", textAlign: "center" }}>{label}</div>
                     </div>
                   ))}
                 </div>
@@ -187,7 +194,7 @@ const LoginPage = () => {
               <ThemeToggle />
             </div>
 
-            <div className="surface-card" style={{ padding: "32px", borderRadius: 18, boxShadow: "0 24px 70px rgba(0,0,0,0.24)" }}>
+            <div className="surface-card" style={{ padding: "32px", borderRadius: 14, boxShadow: "var(--card-shadow)" }}>
               <div className="mb-8">
                 <button
                   onClick={() => navigate("landing")}

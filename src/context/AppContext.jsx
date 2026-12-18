@@ -53,6 +53,8 @@
  * Erros nao-criticos sao logados com console.error e prefixo [ERRO].
  */
 
+import { TemplateSyncService } from "../services/TemplateSyncService";
+import { hasMeaningfulLegalDraft, hasMeaningfulResumeDraft } from "../domain/documents/drafts";
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import StorageService from "../utils/storage";
 import { DocumentService } from "../services/DocumentService";
@@ -194,6 +196,7 @@ const NavigationProvider = ({ children }) => {
 const AUTH_PAGES = new Set(["authCallback", "completeProfile", "welcome"]);
 
 const AppBootstrap = ({ children }) => {
+  useEffect(() => { TemplateSyncService.syncPublished().catch(() => { console.warn('[TemplateCatalog] Catálogo remoto indisponível; usando modelos incluídos na aplicação.'); }); }, []);
   const { userId, isAuthLoading } = useAuth();
   const { setFormData, setUserDocuments } = useResume();
   const { setLegalFormData }              = useLegal();
@@ -272,7 +275,7 @@ const AppBootstrap = ({ children }) => {
         const legalDraft  = StorageService.loadDraft(userId, "legal");
 
         const hasResumeCard = merged.some(d => d.status === "rascunho" && d.type === "resume");
-        if (!hasResumeCard && resumeDraft && Object.keys(resumeDraft).length > 2) {
+        if (!hasResumeCard && hasMeaningfulResumeDraft(resumeDraft)) {
           const now = new Date();
           merged.push({
             id: `draft-resume-${userId}`,
@@ -287,14 +290,27 @@ const AppBootstrap = ({ children }) => {
         }
 
         const hasLegalCard = merged.some(d => d.status === "rascunho" && d.type !== "resume");
-        if (!hasLegalCard && legalDraft && Object.keys(legalDraft).length > 2) {
+        if (!hasLegalCard && hasMeaningfulLegalDraft(legalDraft)) {
           const now = new Date();
+          const draftDocType = legalDraft._draftDocumentTypeId
+            ? { id: legalDraft._draftDocumentTypeId, name: legalDraft._draftDocumentTypeName || "Documento Jurídico" }
+            : (legalDraft._templateSnapshot?.id
+              ? { id: legalDraft._templateSnapshot.id, name: legalDraft._templateSnapshot.name || "Documento Jurídico" }
+              : null);
+          const draftVariant = legalDraft._draftVariantId || null;
           merged.push({
             id: `draft-legal-${userId}`,
-            title: "Documento Jurídico (Rascunho)",
+            title: draftDocType?.name ? `${draftDocType.name} (Rascunho)` : "Documento Jurídico (Rascunho)",
             type: "legal",
+            documentType: draftDocType?.id || null,
             status: "rascunho",
-            draft: { legalFormData: legalDraft, documentType: null, selectedVariant: null, disabledFields: {}, legalStep: 1 },
+            draft: {
+              legalFormData: legalDraft,
+              documentType: draftDocType,
+              selectedVariant: draftVariant,
+              disabledFields: {},
+              legalStep: draftVariant ? 1 : 0,
+            },
             _draftOrigin: "autoSave",
             date: now.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }),
             userId,
@@ -336,8 +352,8 @@ const AppBootstrap = ({ children }) => {
       if (isAuthPage) {
         // authCallback/completeProfile/welcome gerenciam propria navegacao
         console.log("[AppBootstrap] Pagina de auth, sem redirect");
-      } else if (isPublicPage) {
-        // Usuario autenticado em landing/login → dashboard
+      } else if (isPublicPage && currentPage !== "verify") {
+        // Usuario autenticado em landing/login → dashboard (nunca sai de /verificar)
         console.log("[AppBootstrap] Autenticado em pagina publica → dashboard");
         const targetPage = "dashboard";
         setTimeout(() => {
@@ -533,8 +549,21 @@ export const useApp = () => {
     lastSaved:        resume.lastSaved,
     triggerSave:      resume.triggerSave,
     userDocuments:    visibleUserDocuments,         setUserDocuments: resume.setUserDocuments,
-    saveDocument:     (data, options) => resume.saveDocument(data, legal.documentType, resume.selectedTemplate, { id: legal.selectedVariant, name: legal.selectedVariant }, options),
-    updateDocument:   (id, data, options) => resume.updateDocument(id, data, legal.documentType, resume.selectedTemplate, { id: legal.selectedVariant, name: legal.selectedVariant }, options),
+    saveDocument:     (data, options) => resume.saveDocument(
+      data,
+      options?.documentType ?? legal.documentType,
+      resume.selectedTemplate,
+      options?.variant ?? { id: legal.selectedVariant, name: legal.selectedVariant },
+      options,
+    ),
+    updateDocument:   (id, data, options) => resume.updateDocument(
+      id,
+      data,
+      options?.documentType ?? legal.documentType,
+      resume.selectedTemplate,
+      options?.variant ?? { id: legal.selectedVariant, name: legal.selectedVariant },
+      options,
+    ),
     editingDocId:     resume.editingDocId,        setEditingDocId: resume.setEditingDocId,
     filter:           resume.filter,              setFilter: resume.setFilter,
 

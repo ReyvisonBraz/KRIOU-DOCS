@@ -18,6 +18,8 @@ import { authenticate, createAdminClient } from "../_shared/auth.ts";
 import { handlePreflight, json } from "../_shared/http.ts";
 import { getStats, getUserDocs, getUsers } from "../_shared/admin.ts";
 
+import { AdminDocumentError, listAdminDocuments, getAdminDocument, saveAdminDocument, listAdminDocumentVersions, getAdminDocumentVersion, restoreAdminDocumentVersion } from "../_shared/adminDocuments.ts";
+
 serve(async (req) => {
   const preflight = handlePreflight(req);
   if (preflight) return preflight;
@@ -40,6 +42,12 @@ serve(async (req) => {
     const action = body?.action;
 
     switch (action) {
+      case "documents": return json(await listAdminDocuments(supabase, body));
+      case "document": return json(await getAdminDocument(supabase, body));
+      case "save-document": return json(await saveAdminDocument(supabase, body, user.id));
+      case "document-version": return json(await getAdminDocumentVersion(supabase, body));
+      case "restore-document-version": return json(await restoreAdminDocumentVersion(supabase, body, user.id));
+      case "document-versions": return json(await listAdminDocumentVersions(supabase, body));
       case "stats":
         return json(await getStats(supabase));
 
@@ -57,6 +65,7 @@ serve(async (req) => {
         return json({ error: "Ação inválida. Use: stats, users, user-docs" }, 400);
     }
   } catch (error) {
+    if (error instanceof AdminDocumentError) return json({ error: error.message }, error.status);
     console.error("[admin] Erro interno", error instanceof Error ? error.message : "desconhecido");
     return json({ error: "Erro interno ao processar solicitação administrativa" }, 500);
   }

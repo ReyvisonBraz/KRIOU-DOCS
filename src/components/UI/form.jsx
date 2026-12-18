@@ -4,9 +4,7 @@
  * ============================================
  * Input, Textarea, Select
  *
- * Design: Luxury Refined + Bold Editorial
- * Fundo navy profundo (#090914 → #14142B),
- * accent coral (#F43F5E), detalhes dourados (#D4AF37)
+ * Design: campos planos, contraste alto e estados de validação distintos.
  *
  * @module components/ui/form
  */
@@ -16,8 +14,8 @@ import { Icon } from "../Icons";
 
 // -- Tokens de design tipográfico --
 const T = {
-  display: "'Outfit', system-ui, sans-serif",
-  body: "'Plus Jakarta Sans', system-ui, sans-serif",
+  display: "var(--font-display)",
+  body: "var(--font-body)",
 };
 
 // =============================================================================
@@ -50,14 +48,14 @@ const ensureFormStyles = () => {
     }
     .kriou-input-wrap:focus-within {
       border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.15);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--coral) 14%, transparent);
     }
     .kriou-input-wrap.has-error {
-      border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.1);
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 12%, transparent);
     }
     .kriou-input-wrap.has-error:focus-within {
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.22);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
     }
 
     .kriou-input-el {
@@ -116,15 +114,15 @@ const ensureFormStyles = () => {
     }
     .kriou-textarea-el:focus {
       border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.15);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--coral) 14%, transparent);
       outline: none;
     }
     .kriou-textarea-el.has-error {
-      border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.1);
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 12%, transparent);
     }
     .kriou-textarea-el.has-error:focus {
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.22);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
     }
     .kriou-textarea-el::placeholder {
       color: var(--text-faint);
@@ -160,15 +158,15 @@ const ensureFormStyles = () => {
     }
     .kriou-select-el:focus {
       border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.15);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--coral) 14%, transparent);
       outline: none;
     }
     .kriou-select-el.has-error {
-      border-color: var(--coral);
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.1);
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 12%, transparent);
     }
     .kriou-select-el.has-error:focus {
-      box-shadow: 0 0 0 3px rgba(244,63,94,0.22);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
     }
     /* Cor do texto do placeholder/opção selecionada */
     .kriou-select-el option {

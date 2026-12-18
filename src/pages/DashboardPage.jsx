@@ -1,3 +1,4 @@
+import { assertDocumentReadyForEmission } from "../domain/documents/emission";
 import React, { useState, useCallback, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 import { Icon } from "../components/Icons";
@@ -9,9 +10,10 @@ import StorageService from "../utils/storage";
 import showToast from "../utils/toast";
 import { usePDF } from "../hooks/usePDF";
 import { generateDocumentCode } from "../utils/documentCode";
+import { getValidationURL } from "../utils/documentHash";
 import { INITIAL_FORM_DATA } from "../data/constants";
+import { getAvailableDocuments } from "../data/legalDocuments";
 import {
-  canDownloadDocument,
   isDocumentPaid,
   isDocumentPaymentPending,
   isLocalDraftDocument,
@@ -52,11 +54,22 @@ const DashboardPage = () => {
   const handleCreateLegalDocument = () => {
     setEditingDocId(null);
     setLegalFormData({});
+    setDisabledFields({});
+    StorageService.clearDraft(userId, "legal");
+
+    const activeLegalModels = getAvailableDocuments();
+    if (activeLegalModels.length === 1) {
+      const onlyModel = activeLegalModels[0];
+      setDocumentType(onlyModel);
+      setSelectedVariant(onlyModel.defaultVariant || onlyModel.variants?.[0]?.id || "imovel");
+      setLegalStep(0);
+      navigate("legalEditor");
+      return;
+    }
+
     setDocumentType(null);
     setSelectedVariant(null);
-    setDisabledFields({});
     setLegalStep(0);
-    StorageService.clearDraft(userId, "legal");
     sessionStorage.setItem("kriou_template_category", "legal");
     navigate("templates");
   };
@@ -65,17 +78,8 @@ const DashboardPage = () => {
 
   const tabs = [
     { id: "todos", label: "Todos", icon: "FileText", filterType: "all" },
+    { id: "compra-venda", label: "Compra e Venda", icon: "FileText", filterType: "documentType" },
     { id: "resume", label: "Currículos", icon: "User", filterType: "type" },
-    { id: "compra-venda", label: "Compra/Venda", icon: "FileText", filterType: "documentType" },
-    { id: "locacao", label: "Locação", icon: "Home", filterType: "documentType" },
-    { id: "procuracao", label: "Procuração", icon: "Shield", filterType: "documentType" },
-    { id: "comodato", label: "Comodato", icon: "Key", filterType: "documentType" },
-    { id: "doacao", label: "Doação", icon: "Gift", filterType: "documentType" },
-    { id: "recibo", label: "Recibos", icon: "FileCheck", filterType: "documentType" },
-    { id: "uniao-estavel", label: "União Estável", icon: "Heart", filterType: "documentType" },
-    { id: "autorizacao-viagem", label: "Aut. Viagem", icon: "Plane", filterType: "documentType" },
-    { id: "permuta", label: "Permuta", icon: "Repeat", filterType: "documentType" },
-    { id: "prestacao-servicos", label: "Prest. Serviços", icon: "Wrench", filterType: "documentType" },
   ];
 
   const visibleTabs = tabs;
@@ -122,7 +126,7 @@ const DashboardPage = () => {
     setSelectedVariant,
   ]);
 
-  const handleEditDocument = (doc) => {
+  const handleEditDocument = (doc, openInCanvas = false) => {
     if (doc.type === "resume") {
       if (doc.status === "finalizado" && doc.formData) {
         setFormData(doc.formData);
@@ -131,14 +135,14 @@ const DashboardPage = () => {
         }
         setEditingDocId(doc.id);
         setCurrentStep(0);
-        navigate("editor");
+        navigate(openInCanvas ? "preview" : "editor");
       } else if (doc.draft?.formData) {
         setFormData(doc.draft.formData);
         setEditingDocId(null);
         setCurrentStep(doc.draft.currentStep ?? 0);
         if (doc.draft.selectedTemplate) {
           setSelectedTemplate(doc.draft.selectedTemplate);
-          navigate("editor");
+          navigate(openInCanvas ? "preview" : "editor");
         } else {
           sessionStorage.setItem("kriou_template_category", "resume");
           navigate("templates");
@@ -146,29 +150,35 @@ const DashboardPage = () => {
       } else {
         setEditingDocId(null);
         setCurrentStep(0);
-        navigate("editor");
+        navigate(openInCanvas ? "preview" : "editor");
       }
     } else if (doc.type === "legal" || (doc.draft && doc.documentType && doc.type !== "resume")) {
       if (doc.draft) {
-        if (doc.draft.documentType) setDocumentType(doc.draft.documentType);
+        const fallbackDocType = doc.documentType
+          ? { id: doc.documentType, name: doc.documentTypeName || "Documento Jurídico" }
+          : null;
+        if (doc.draft.documentType || fallbackDocType) {
+          setDocumentType(doc.draft.documentType || fallbackDocType);
+        }
         if (doc.draft.selectedVariant) setSelectedVariant(doc.draft.selectedVariant);
         if (doc.draft.legalFormData) setLegalFormData(doc.draft.legalFormData);
         if (doc.draft.formData) setLegalFormData(doc.draft.formData); // compatibilidade com draft antigo
         if (doc.draft.disabledFields) setDisabledFields(doc.draft.disabledFields);
-        setLegalStep(doc.draft.legalStep ?? 1);
+        setLegalStep(doc.draft.selectedVariant ? (doc.draft.legalStep ?? 1) : 0);
         setEditingDocId(null);
       } else if (doc.status === "finalizado" && doc.legalData) {
         setDocumentType({ id: doc.documentType, name: doc.documentTypeName || "Documento" });
         setSelectedVariant(doc.variantId || doc.variant || null);
         setLegalFormData(doc.legalData);
-        setDisabledFields({});
+        setDisabledFields(doc.legalData?._disabledFields || {});
         setLegalStep(1);
         setEditingDocId(doc.id);
       } else {
         setLegalStep(0);
         setEditingDocId(null);
       }
-      navigate("legalEditor");
+      const hasKnownVariant = Boolean(doc.draft?.selectedVariant || doc.variantId || doc.variant);
+      navigate(openInCanvas && hasKnownVariant ? "preview" : "legalEditor");
     }
   };
 
@@ -187,6 +197,11 @@ const DashboardPage = () => {
 
     try {
       StorageService.saveDocuments(updated, userId);
+      if (doc.status === "rascunho" && ["resume", "legal"].includes(doc.type)) {
+        StorageService.clearDraft(userId, doc.type);
+        const clearedCloudDraft = await DocumentService.clearDraft(userId, doc.type);
+        if (!clearedCloudDraft) throw new Error("Não foi possível remover a cópia sincronizada do rascunho.");
+      }
       if (!isLocalDraftDocument(doc)) {
         await DocumentService.remove(doc.id);
       }
@@ -199,22 +214,19 @@ const DashboardPage = () => {
 
   const handleDownloadPDF = useCallback(async (doc) => {
     try {
-      if (!canDownloadDocument(doc, profile)) {
-        showToast.error("PDF liberado somente após pagamento aprovado.");
-        return;
-      }
-
       await DocumentAccessService.authorizeDownload(doc.id);
 
       if (doc.type === "resume") {
         const template = doc.templateId
           ? { id: doc.templateId, name: doc.templateName || "Modelo", color: doc.template?.color, accent: doc.template?.accent }
           : null;
-        await generatePDF({ type: "GENERATE_RESUME", formData: doc.formData, template });
+        await generatePDF({ type: "GENERATE_RESUME", documentCode: doc.code, revision: doc.revision, formData: doc.formData, template });
       } else {
         const docType = { id: doc.documentType, name: doc.documentTypeName };
         await generatePDF({
           type: "GENERATE_LEGAL",
+          documentCode: doc.code, revision: doc.revision,
+          validationURL: doc.code ? getValidationURL(doc.code) : null,
           formData: doc.legalData,
           docType,
           disabledFields: {},
@@ -223,17 +235,12 @@ const DashboardPage = () => {
       }
     } catch (err) {
       console.error("[DashboardPage][ERRO] handleDownloadPDF:", err.message);
-      showToast.error("Erro ao gerar PDF. Tente novamente.");
+      showToast.error(err.message || "Erro ao gerar PDF. Tente novamente.");
     }
-  }, [generatePDF, profile]);
+  }, [generatePDF]);
 
   const handlePrintPDF = useCallback(async (doc) => {
     try {
-      if (!canDownloadDocument(doc, profile)) {
-        showToast.error("Impressão liberada somente após pagamento aprovado.");
-        return;
-      }
-
       await DocumentAccessService.authorizeDownload(doc.id);
 
       let arrayBuffer;
@@ -242,12 +249,13 @@ const DashboardPage = () => {
           ? { id: doc.templateId, name: doc.templateName || "Modelo", color: doc.template?.color, accent: doc.template?.accent }
           : null;
         const { generateResumePDF } = await import("../utils/pdfGenerator");
-        const pdf = generateResumePDF(doc.formData, template);
+        const pdf = generateResumePDF(doc.formData, template, { documentCode: doc.code, revision: doc.revision });
         arrayBuffer = pdf.output("arraybuffer");
       } else {
         const { generateLegalPDF } = await import("../utils/legalPdfGenerator");
         const docType = { id: doc.documentType, name: doc.documentTypeName };
-        const pdf = generateLegalPDF(doc.legalData, docType, {}, doc.variantId);
+        assertDocumentReadyForEmission({type:"GENERATE_LEGAL",formData:doc.legalData,docType,variantId:doc.variantId,documentCode:doc.code});
+        const pdf = generateLegalPDF(doc.legalData, docType, {}, doc.variantId, { documentCode: doc.code, revision: doc.revision });
         arrayBuffer = pdf.output("arraybuffer");
       }
 
@@ -267,7 +275,7 @@ const DashboardPage = () => {
       console.error("[DashboardPage][ERRO] handlePrintPDF:", err.message);
       showToast.error("Erro ao gerar PDF para impressão.");
     }
-  }, [profile]);
+  }, []);
 
   const handleArchiveDocument = async (doc) => {
     const newArchived = !doc.archived;
@@ -408,8 +416,34 @@ const DashboardPage = () => {
 
       <AppNavbar
         title={logoTitle}
+        mobileTitle="Kriou Docs"
         rightAction={
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {profile?.role === "admin" && (
+            <button
+              onClick={() => navigate("admin")}
+              aria-label="Painel Administrador"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                minHeight: 40,
+                padding: "8px 14px",
+                borderRadius: 10,
+                background: "rgba(20,184,166,0.12)",
+                border: "1px solid rgba(20,184,166,0.28)",
+                cursor: "pointer",
+                color: "var(--teal)",
+                fontFamily: "var(--font-body)",
+                fontWeight: 700,
+                fontSize: "0.78rem",
+                transition: "all 0.2s ease",
+              }}
+            >
+              <Icon name="Shield" className="w-4 h-4" />
+              <span>Painel Admin</span>
+            </button>
+            )}
             <button
               onClick={() => navigate("profile")}
               aria-label="Perfil"
@@ -466,10 +500,10 @@ const DashboardPage = () => {
       {/* Global responsive style */}
       <style>{`.sm-dashboard-inline{display:inline!important}@media(max-width:639px){.sm-dashboard-inline{display:none!important}}`}</style>
 
-      <main style={{ flex: 1, width: "100%", maxWidth: 1024, margin: "0 auto", padding: "24px 16px calc(32px + env(safe-area-inset-bottom, 0px))" }}>
+      <main style={{ display: "flex", flexDirection: "column", flex: 1, width: "100%", maxWidth: 1024, margin: "0 auto", padding: "24px 16px calc(32px + env(safe-area-inset-bottom, 0px))" }}>
 
         {/* ─── Welcome Section ─── */}
-        <section style={{ marginBottom: 40 }}>
+        <section style={{ order: -2, marginBottom: 40 }}>
           <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
             <div>
               <p style={{
@@ -517,18 +551,24 @@ const DashboardPage = () => {
                   label={`pago${paidCount !== 1 ? "s" : ""}`}
                   accent="var(--success)"
                   glow="rgba(20,184,166,0.45)"
+                  active={statusFilter === "pagos"}
+                  onClick={() => setStatusFilter((prev) => prev === "pagos" ? "todos" : "pagos")}
                 />
                 <StatTile
                   value={pendingPaymentCount}
                   label={`pendente${pendingPaymentCount !== 1 ? "s" : ""}`}
                   accent="var(--gold)"
                   glow="rgba(212,175,55,0.40)"
+                  active={statusFilter === "pagamento_pendente"}
+                  onClick={() => setStatusFilter((prev) => prev === "pagamento_pendente" ? "todos" : "pagamento_pendente")}
                 />
                 <StatTile
                   value={draftCount}
                   label={`rascunho${draftCount !== 1 ? "s" : ""}`}
                   accent="var(--coral)"
                   glow="rgba(244,63,94,0.35)"
+                  active={statusFilter === "rascunhos"}
+                  onClick={() => setStatusFilter((prev) => prev === "rascunhos" ? "todos" : "rascunhos")}
                 />
               </div>
             )}
@@ -603,7 +643,7 @@ const DashboardPage = () => {
         </section>
 
         {/* ─── Command Bar ─── */}
-        <section style={{ marginBottom: 32 }}>
+        <section style={{ order: -1, marginBottom: 32 }}>
           <div style={{
             display: "flex",
             flexDirection: "column",
@@ -645,8 +685,8 @@ const DashboardPage = () => {
                   transition: "all 0.25s ease",
                 }}
                 onFocus={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(244,63,94,0.45)";
-                  e.currentTarget.style.boxShadow = "0 0 0 4px rgba(244,63,94,0.08)";
+                  e.currentTarget.style.borderColor = "var(--coral)";
+                  e.currentTarget.style.boxShadow = "0 0 0 3px color-mix(in srgb, var(--coral) 10%, transparent)";
                 }}
                 onBlur={(e) => {
                   e.currentTarget.style.borderColor = "var(--border)";
@@ -656,84 +696,111 @@ const DashboardPage = () => {
             </div>
 
             {/* Action buttons row */}
-            <div style={{ display: "flex", gap: 10 }}>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <button
-                onClick={handleCreateResume}
+                onClick={handleCreateLegalDocument}
                 style={{
-                  flex: 1,
+                  flex: "1 1 220px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 10,
                   minWidth: 44,
-                  minHeight: 48,
+                  minHeight: 50,
                   padding: "13px 22px",
                   borderRadius: 14,
                   border: "none",
                   cursor: "pointer",
-                  background: "var(--coral)",
+                  background: "var(--coral-gradient)",
                   color: "#fff",
+                  fontFamily: "var(--font-body)",
+                  fontWeight: 800,
+                  fontSize: "0.9rem",
+                  letterSpacing: "-0.005em",
+                  transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
+                  boxShadow: "0 1px 3px rgba(31,50,40,0.12)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "translateY(-1px)";
+                  e.currentTarget.style.boxShadow = "0 4px 14px rgba(31,50,40,0.14)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "translateY(0)";
+                  e.currentTarget.style.boxShadow = "0 1px 3px rgba(31,50,40,0.12)";
+                }}
+              >
+                <Icon name="FileText" className="w-4 h-4" />
+                Criar documento jurídico
+              </button>
+              <button
+                onClick={handleCreateResume}
+                style={{
+                  flex: "1 1 180px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 10,
+                  minWidth: 44,
+                  minHeight: 50,
+                  padding: "13px 22px",
+                  borderRadius: 14,
+                  border: "1.5px solid var(--border)",
+                  cursor: "pointer",
+                  background: "var(--surface)",
+                  color: "var(--text)",
                   fontFamily: "var(--font-body)",
                   fontWeight: 700,
                   fontSize: "0.875rem",
                   letterSpacing: "-0.005em",
                   transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
-                  boxShadow: "0 4px 16px rgba(244,63,94,0.3)",
                 }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]"
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "var(--coral-hover)";
-                  e.currentTarget.style.boxShadow = "0 6px 24px rgba(244,63,94,0.4)";
+                  e.currentTarget.style.background = "var(--surface-2)";
+                  e.currentTarget.style.borderColor = "var(--border-hover)";
                   e.currentTarget.style.transform = "translateY(-1px)";
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "var(--coral)";
-                  e.currentTarget.style.boxShadow = "0 4px 16px rgba(244,63,94,0.3)";
+                  e.currentTarget.style.background = "var(--surface)";
+                  e.currentTarget.style.borderColor = "var(--border)";
                   e.currentTarget.style.transform = "translateY(0)";
                 }}
               >
                 <Icon name="User" className="w-4 h-4" />
                 Novo Currículo
               </button>
-              <button
-                onClick={handleCreateLegalDocument}
+              {profile?.role === "admin" && <button
+                onClick={() => navigate("admin")}
                 style={{
-                  flex: 1,
+                  flex: "0 1 auto",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 10,
+                  gap: 8,
                   minWidth: 44,
-                  minHeight: 48,
-                  padding: "13px 22px",
+                  minHeight: 50,
+                  padding: "13px 20px",
                   borderRadius: 14,
-                  border: "1.5px solid rgba(212,175,55,0.25)",
+                  border: "1.5px solid rgba(16,185,129,0.35)",
                   cursor: "pointer",
-                  background: "transparent",
-                  color: "var(--gold)",
+                  background: "rgba(16,185,129,0.10)",
+                  color: "var(--teal)",
                   fontFamily: "var(--font-body)",
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: "0.875rem",
-                  letterSpacing: "-0.005em",
-                  transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
+                  transition: "all 0.22s ease",
                 }}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]"
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "rgba(212,175,55,0.08)";
-                  e.currentTarget.style.borderColor = "rgba(212,175,55,0.5)";
-                  e.currentTarget.style.boxShadow = "0 4px 20px rgba(212,175,55,0.12)";
+                  e.currentTarget.style.background = "rgba(16,185,129,0.18)";
                   e.currentTarget.style.transform = "translateY(-1px)";
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "transparent";
-                  e.currentTarget.style.borderColor = "rgba(212,175,55,0.25)";
-                  e.currentTarget.style.boxShadow = "none";
+                  e.currentTarget.style.background = "rgba(16,185,129,0.10)";
                   e.currentTarget.style.transform = "translateY(0)";
                 }}
               >
-                <Icon name="FileText" className="w-4 h-4" />
-                Novo Documento
-              </button>
+                <Icon name="Sliders" className="w-4 h-4" />
+                Estúdio Admin & Canvas
+              </button>}
             </div>
           </div>
 
@@ -861,7 +928,7 @@ const DashboardPage = () => {
                     fontSize: "0.8125rem",
                     letterSpacing: "-0.005em",
                     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-                    boxShadow: isActive ? "0 4px 16px rgba(244,63,94,0.25)" : "none",
+                    boxShadow: isActive ? "0 1px 3px rgba(31,50,40,0.10)" : "none",
                   }}
                   className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]/60"
                   onMouseEnter={(e) => {
@@ -929,30 +996,32 @@ const DashboardPage = () => {
             </div>
           </div>
         ) : filteredDocs.length > 0 ? (
-          <div style={{ columnCount: 1, columnGap: 16 }}>
-            <style>{`
-              @media (min-width: 640px) { .dash-cols { column-count: 2 !important; } }
-              @media (min-width: 1024px) { .dash-cols { column-count: 3 !important; } }
-            `}</style>
-            <div className="dash-cols" style={{ columnCount: 1, columnGap: 16 }}>
-              {filteredDocs.map((doc, index) => (
-                <div key={doc.id} style={{ breakInside: "avoid", marginBottom: 16 }}>
-                  <DocumentCard
-                    doc={doc}
-                    onClick={() => handleEditDocument(doc)}
-                    onDelete={() => handleDeleteDocument(doc)}
-                    onDownload={handleDownloadPDF}
-                    onPay={sendDocumentToCheckout}
-                    onPrint={handlePrintPDF}
-                    onArchive={handleArchiveDocument}
-                    onRename={() => openRenameDialog(doc)}
-                    onDuplicate={() => handleDuplicateDocument(doc)}
-                    unlimitedAccess={profile?.role === "admin"}
-                    animationDelay={index * 0.04}
-                  />
-                </div>
-              ))}
-            </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))",
+              gap: 16,
+              alignItems: "stretch",
+            }}
+          >
+            {filteredDocs.map((doc, index) => (
+              <div key={doc.id} style={{ display: "flex", flexDirection: "column" }}>
+                <DocumentCard
+                  doc={doc}
+                  onClick={() => handleEditDocument(doc, false)}
+                  onOpenCanvas={() => handleEditDocument(doc, true)}
+                  onDelete={() => handleDeleteDocument(doc)}
+                  onDownload={handleDownloadPDF}
+                  onPay={sendDocumentToCheckout}
+                  onPrint={handlePrintPDF}
+                  onArchive={handleArchiveDocument}
+                  onRename={() => openRenameDialog(doc)}
+                  onDuplicate={() => handleDuplicateDocument(doc)}
+                  unlimitedAccess={profile?.role === "admin"}
+                  animationDelay={index * 0.04}
+                />
+              </div>
+            ))}
           </div>
         ) : (
           <div style={{
@@ -987,7 +1056,7 @@ const DashboardPage = () => {
               margin: "0 0 10px",
               letterSpacing: "-0.02em",
             }}>
-              {searchQuery.trim()
+              {allDocs.length > 0
                 ? "Nenhum documento encontrado"
                 : "Ainda não há documentos"}
             </h2>
@@ -1001,11 +1070,25 @@ const DashboardPage = () => {
               margin: "0 0 32px",
             }}>
               {searchQuery.trim()
-                ? `Nenhum resultado para "${searchQuery}" em ${activeTabLabel.toLowerCase()}. Tente outro termo de busca.`
+                ? `Nenhum resultado para "${searchQuery}" em ${activeTabLabel.toLowerCase()}. Tente outro termo de busca ou limpe os filtros.`
+                : allDocs.length > 0
+                ? "Nenhum documento corresponde aos filtros selecionados no momento."
                 : "Seu workspace está pronto. Crie seu primeiro currículo profissional ou documento jurídico agora mesmo."}
             </p>
 
-            {!searchQuery.trim() && (
+            {allDocs.length > 0 ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveTab("todos");
+                  setStatusFilter("todos");
+                  setArchiveFilter("ativos");
+                }}
+              >
+                Limpar filtros
+              </Button>
+            ) : !searchQuery.trim() && (
               <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 320 }}>
                 <button
                   onClick={handleCreateResume}
@@ -1028,18 +1111,18 @@ const DashboardPage = () => {
                     fontSize: "0.9375rem",
                     letterSpacing: "-0.005em",
                     transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
-                    boxShadow: "0 4px 16px rgba(244,63,94,0.3)",
+                    boxShadow: "0 1px 3px rgba(31,50,40,0.12)",
                   }}
                   className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]"
                   onMouseEnter={(e) => {
                     e.currentTarget.style.background = "var(--coral-hover)";
                     e.currentTarget.style.transform = "translateY(-1px)";
-                    e.currentTarget.style.boxShadow = "0 8px 24px rgba(244,63,94,0.4)";
+                    e.currentTarget.style.boxShadow = "0 4px 14px rgba(31,50,40,0.14)";
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = "var(--coral)";
                     e.currentTarget.style.transform = "translateY(0)";
-                    e.currentTarget.style.boxShadow = "0 4px 16px rgba(244,63,94,0.3)";
+                    e.currentTarget.style.boxShadow = "0 1px 3px rgba(31,50,40,0.12)";
                   }}
                 >
                   <Icon name="User" className="w-5 h-5" />
@@ -1143,7 +1226,7 @@ const DashboardPage = () => {
             position: "fixed",
             inset: 0,
             zIndex: 80,
-            background: "rgba(9,9,20,0.72)",
+            background: "rgba(22,31,27,0.46)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -1161,7 +1244,7 @@ const DashboardPage = () => {
               maxWidth: 440,
               padding: 24,
               borderRadius: 18,
-              boxShadow: "0 24px 80px rgba(0,0,0,0.35)",
+              boxShadow: "0 18px 56px rgba(32,44,39,0.18)",
             }}
           >
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 14, marginBottom: 18 }}>
@@ -1217,8 +1300,11 @@ const DashboardPage = () => {
   );
 };
 
-const StatTile = ({ value, label, accent, glow }) => (
-  <div
+const StatTile = ({ value, label, accent, glow, active = false, onClick }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
     className="bento-stat"
     style={{
       "--stat-accent": accent,
@@ -1227,8 +1313,10 @@ const StatTile = ({ value, label, accent, glow }) => (
       gap: 10,
       padding: "10px 16px",
       borderRadius: 14,
-      background: "var(--surface)",
-      border: "1px solid var(--border)",
+      background: active ? "var(--surface-2)" : "var(--surface)",
+      border: active ? `1.5px solid ${accent}` : "1px solid var(--border)",
+      cursor: onClick ? "pointer" : "default",
+      transition: "all 0.18s ease",
     }}
   >
     <span
@@ -1263,7 +1351,7 @@ const StatTile = ({ value, label, accent, glow }) => (
     >
       {label}
     </span>
-  </div>
+  </button>
 );
 
 export default DashboardPage;

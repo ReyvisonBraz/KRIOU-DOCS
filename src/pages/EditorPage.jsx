@@ -346,7 +346,7 @@ const EditorPage = () => {
                       onClick={() => toggleSkill(skill)}
                       className={`touch-target px-4 py-2.5 rounded-xl text-[13px] font-semibold transition-all duration-300 cursor-pointer select-none border tracking-tight
                         ${isActive
-                          ? 'bg-coral text-white border-coral shadow-[0_2px_12px_rgba(244,63,94,0.28)] hover:shadow-[0_4px_20px_rgba(244,63,94,0.38)] hover:bg-coral-hover active:scale-[0.96]'
+                          ? 'bg-coral text-white border-coral shadow-[0_2px_8px_rgba(32,44,39,0.12)] hover:shadow-[0_4px_12px_rgba(32,44,39,0.14)] hover:bg-coral-hover active:scale-[0.98]'
                           : 'bg-surface-2 border-border text-text-muted hover:border-coral/40 hover:text-text-dim hover:bg-surface-3 active:scale-[0.96]'}`}
                     >
                       {isActive && <span className="mr-1.5 text-xs">✓</span>}
@@ -502,7 +502,7 @@ const EditorPage = () => {
             <SaveIndicator status={saveStatus} lastSaved={lastSaved} />
             <button
               onClick={handleOpenPreview}
-              className="touch-target inline-flex items-center gap-2 bg-coral text-white font-bold text-[13px] md:text-[14px] px-4 py-2.5 rounded-xl border-none cursor-pointer transition-all duration-250 shadow-[0_2px_10px_rgba(244,63,94,0.28)] hover:shadow-[0_6px_22px_rgba(244,63,94,0.38)] hover:bg-coral-hover active:scale-[0.97] focus-ring"
+              className="touch-target inline-flex items-center gap-2 bg-coral text-white font-bold text-[13px] md:text-[14px] px-4 py-2.5 rounded-xl border-none cursor-pointer transition-all duration-250 shadow-[0_2px_8px_rgba(32,44,39,0.12)] hover:shadow-[0_4px_12px_rgba(32,44,39,0.14)] hover:bg-coral-hover active:scale-[0.98] focus-ring"
             >
               <Icon name="Eye" className="w-4 h-4" />
               <span className="hidden sm:inline">Visualizar</span>

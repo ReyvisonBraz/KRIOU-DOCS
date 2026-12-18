@@ -20,6 +20,11 @@ describe("navigation domain", () => {
     expect(resolvePopstatePage(null, "/nao-existe")).toBe("landing");
   });
 
+  it("resolve rotas curtas /v/:code para verificação pública", () => {
+    expect(resolveInitialPage("/v/KRD-CB-001")).toBe("verify");
+    expect(resolvePopstatePage(null, "/v/KRD-CB-001")).toBe("verify");
+  });
+
   it.each([[{ appIndex: 3 }, 3], [{ appIndex: -1 }, 0], [{ appIndex: "3" }, 0], [null, 0]])(
     "normaliza o índice do histórico", (state, expected) => expect(resolveHistoryIndex(state)).toBe(expected),
   );

@@ -135,9 +135,9 @@ const comodato = {
   },
 
   clientNotes: [
-    "Comodato é empréstimo GRATUITO. Se houver pagamento, torna-se locação (aluguel).",
-    "O comodatário deve devolver o bem nas mesmas condições em que recebeu.",
-    "O proprietário pode pedir o bem de volta a qualquer momento em caso de necessidade urgente.",
+    "Comodato é empréstimo gratuito de bem não fungível; se houver remuneração pelo uso, reveja o tipo de contrato.",
+    "Descreva o estado do bem, o uso permitido e as condições de devolução. Quem recebe deve conservá-lo conforme o contrato e a lei.",
+    "O prazo e o uso concedido influenciam a devolução; a retomada antes do prazo está sujeita a requisitos legais.",
   ],
 
   internalNotes: [

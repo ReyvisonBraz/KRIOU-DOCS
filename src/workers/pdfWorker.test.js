@@ -51,7 +51,7 @@ describe("protocolo do pdfWorker", () => {
 
     dispatch({ type: "GENERATE_RESUME", formData, template });
 
-    expect(generateResumePDF).toHaveBeenCalledWith(formData, template);
+    expect(generateResumePDF).toHaveBeenCalledWith(formData, template, { documentCode: undefined, revision: undefined });
     expect(doc.output).toHaveBeenCalledWith("arraybuffer");
     expect(workerScope.postMessage).toHaveBeenCalledWith({
       type: "PDF_SUCCESS",
@@ -93,6 +93,7 @@ describe("protocolo do pdfWorker", () => {
       docType,
       disabledFields,
       "imovel",
+      { documentCode: undefined, revision: undefined },
     );
     expect(workerScope.postMessage).toHaveBeenCalledWith({
       type: "PDF_SUCCESS",
@@ -109,7 +110,7 @@ describe("protocolo do pdfWorker", () => {
 
     dispatch({ type: "GENERATE_LEGAL", formData, docType });
 
-    expect(generateLegalPDF).toHaveBeenCalledWith(formData, docType, {}, null);
+    expect(generateLegalPDF).toHaveBeenCalledWith(formData, docType, {}, null, { documentCode: undefined, revision: undefined });
     expect(workerScope.postMessage).toHaveBeenCalledWith(expect.objectContaining({
       type: "PDF_SUCCESS",
       arrayBuffer,

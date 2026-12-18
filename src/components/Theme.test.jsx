@@ -32,14 +32,14 @@ beforeEach(() => {
   localStorage.clear();
   delete root().dataset.theme;
   root().style.colorScheme = "";
-  document.head.innerHTML = '<meta name="theme-color" content="#090914" />';
+  document.head.innerHTML = '<meta name="theme-color" content="#F4F6F3" />';
 });
 
 describe("ThemeProvider", () => {
-  it("usa o tema escuro quando não há preferência salva", () => {
+  it("usa o tema claro quando não há preferência salva", () => {
     render(<ThemeProvider><Probe /></ThemeProvider>);
-    expect(screen.getByRole("button")).toHaveAttribute("data-mode", "dark");
-    expect(root().dataset.theme).toBe("dark");
+    expect(screen.getByRole("button")).toHaveAttribute("data-mode", "light");
+    expect(root().dataset.theme).toBe("light");
   });
 
   it("respeita a preferência clara salva no localStorage", () => {
@@ -49,10 +49,10 @@ describe("ThemeProvider", () => {
     expect(root().dataset.theme).toBe("light");
   });
 
-  it("ignora valor inválido no localStorage e cai no escuro", () => {
+  it("ignora valor inválido no localStorage e cai no claro", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "roxo");
     render(<ThemeProvider><Probe /></ThemeProvider>);
-    expect(root().dataset.theme).toBe("dark");
+    expect(root().dataset.theme).toBe("light");
   });
 
   it("aplica color-scheme no <html> para os controles nativos", () => {
@@ -66,22 +66,22 @@ describe("ThemeProvider", () => {
     const btn = screen.getByRole("button");
 
     fireEvent.click(btn);
-    expect(btn).toHaveAttribute("data-mode", "light");
-    expect(root().dataset.theme).toBe("light");
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(btn).toHaveAttribute("data-mode", "dark");
+    expect(root().dataset.theme).toBe("dark");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
 
     fireEvent.click(btn);
-    expect(btn).toHaveAttribute("data-mode", "dark");
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(btn).toHaveAttribute("data-mode", "light");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
 
   it("atualiza a meta theme-color ao alternar", () => {
     render(<ThemeProvider><Probe /></ThemeProvider>);
     const meta = () => document.querySelector('meta[name="theme-color"]').getAttribute("content");
 
-    expect(meta()).toBe("#090914");
+    expect(meta()).toBe("#F4F6F3");
     fireEvent.click(screen.getByRole("button"));
-    expect(meta()).toBe("#F5F7FA");
+    expect(meta()).toBe("#171D1A");
   });
 
   it("não quebra quando o localStorage está bloqueado", () => {
@@ -97,7 +97,7 @@ describe("ThemeProvider", () => {
       fireEvent.click(screen.getByRole("button"));
     }).not.toThrow();
     // A alternância continua valendo para a sessão, mesmo sem persistir.
-    expect(root().dataset.theme).toBe("light");
+    expect(root().dataset.theme).toBe("dark");
 
     getSpy.mockRestore();
     setSpy.mockRestore();
@@ -113,27 +113,27 @@ describe("useTheme", () => {
 });
 
 describe("ThemeToggle", () => {
-  it("no escuro, oferece ativar o tema claro", () => {
-    render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
-    expect(screen.getByRole("button", { name: /ativar tema claro/i })).toBeInTheDocument();
-  });
-
-  it("no claro, oferece ativar o tema escuro", () => {
-    localStorage.setItem(THEME_STORAGE_KEY, "light");
+  it("no tema claro, oferece ativar o tema escuro", () => {
     render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
     expect(screen.getByRole("button", { name: /ativar tema escuro/i })).toBeInTheDocument();
+  });
+
+  it("no tema escuro, oferece ativar o tema claro", () => {
+    localStorage.setItem(THEME_STORAGE_KEY, "dark");
+    render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
+    expect(screen.getByRole("button", { name: /ativar tema claro/i })).toBeInTheDocument();
   });
 
   it("alterna o tema ao ser clicado", () => {
     render(<ThemeProvider><ThemeToggle /></ThemeProvider>);
     fireEvent.click(screen.getByRole("button"));
-    expect(root().dataset.theme).toBe("light");
-    expect(screen.getByRole("button", { name: /ativar tema escuro/i })).toBeInTheDocument();
+    expect(root().dataset.theme).toBe("dark");
+    expect(screen.getByRole("button", { name: /ativar tema claro/i })).toBeInTheDocument();
   });
 
   it("mantém rótulo acessível na variante da landing", () => {
     render(<ThemeProvider><ThemeToggle variant="landing" /></ThemeProvider>);
-    expect(screen.getByRole("button", { name: /ativar tema claro/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ativar tema escuro/i })).toBeInTheDocument();
   });
 });
 
@@ -160,20 +160,19 @@ describe("cores de documento", () => {
 
   it("o preview do contrato não usa tokens de interface", () => {
     const page = readFileSync(
-      resolve(process.cwd(), "src/pages/LegalEditorPage.jsx"),
+      resolve(process.cwd(), "src/components/DocumentCanvas.jsx"),
       "utf8",
     );
-    // Delimita a folha: dos blocos do documento até o botão de pagamento,
-    // que já é interface e legitimamente segue o tema.
-    const inicio = page.indexOf("const renderBlock");
-    const fim = page.indexOf("onClick={handleFinalize}");
+    // Delimita a folha A4 do canvas, antes do componente que abre o modal.
+    const inicio = page.indexOf("{/* ── Folha A4 Interativa");
+    const fim = page.indexOf("export const DocumentCanvas");
     expect(inicio).toBeGreaterThan(-1);
     expect(fim).toBeGreaterThan(inicio);
     const folha = page.slice(inicio, fim);
     // Prova que a região analisada é mesmo a folha, e não um trecho vazio
     // que faria a asserção seguinte passar sem verificar nada.
-    expect(folha).toMatch(/var\(--doc-gold\)/);
-    expect(folha).toMatch(/var\(--doc-rule\)/);
+    expect(folha).toContain("var(--doc-gold)");
+    expect(folha).toContain("#e2e0d8");
 
     // Dentro da folha só valem tokens de documento e hex fixo. As exceções
     // são o cabeçalho "Visualização do Documento", que fica fora do papel.

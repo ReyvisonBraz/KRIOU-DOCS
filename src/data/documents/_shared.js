@@ -35,6 +35,8 @@ export const field = (key, label, type, opts = {}) => ({
   disableable: opts.disableable ?? !opts.required,
   visibleInVariants: opts.visibleInVariants || null, // null = todas as variantes
   dependsOn: opts.dependsOn || null,
+  showIf: opts.showIf || null,
+  personName: opts.personName || undefined,
 });
 
 /**
@@ -46,31 +48,31 @@ export const field = (key, label, type, opts = {}) => ({
  */
 export const pessoaFisicaFields = (prefix, papel) => [
   field(`${prefix}_nome`, `Nome Completo do ${papel}`, "text", {
+    personName: true,
     required: true,
     placeholder: "Nome completo como no documento",
     example: "Maria da Silva Santos",
     hint: "Digite o nome completo, exatamente como aparece no RG ou CNH. Não use apelidos.",
     whereFind: "RG, CPF, CNH ou Certidão de Nascimento",
-    whyImportant: "O nome identifica legalmente a pessoa no contrato. Se estiver diferente do documento oficial, o contrato pode ser contestado.",
+    whyImportant: "Ajuda a identificar as partes com clareza. Use a mesma grafia do documento apresentado para evitar divergências nos dados.",
   }),
   field(`${prefix}_cpf`, `CPF do ${papel}`, "cpf", {
     required: true,
     placeholder: "000.000.000-00",
     example: "123.456.789-00",
-    hint: "O CPF tem 11 dígitos e será formatado automaticamente. É o documento mais importante para identificação.",
+    hint: "O CPF tem 11 dígitos e será formatado automaticamente. Confira os números no documento da pessoa.",
     whereFind: "Cartão do CPF, CNH, ou consulte gratuitamente no site da Receita Federal (receita.fazenda.gov.br)",
-    whyImportant: "O CPF é obrigatório em todo contrato. Ele identifica a pessoa perante a Receita Federal e garante a validade jurídica do documento.",
+    whyImportant: "Ajuda a distinguir pessoas com nomes parecidos e a conferir a identificação informada. A necessidade desse dado pode variar conforme o documento e o caso.",
     mask: "cpf",
   }),
   field(`${prefix}_rg`, `RG do ${papel}`, "text", {
-    required: false,
-    placeholder: "00.000.000-0 SSP/SP",
+    required: true,
+    placeholder: "Ex.: 12.345.678-9 SSP/SP (RG ou CIN)",
     example: "12.345.678-9 SSP/SP",
-    hint: "Número do RG seguido do órgão que emitiu (ex: SSP/SP, DETRAN/RJ). Se tiver o novo RG (CIN), pode usar também.",
-    whereFind: "Documento de identidade (carteira de identidade). O órgão emissor fica na frente do documento, geralmente 'SSP' seguido do estado.",
-    whyImportant: "O RG complementa a identificação pelo CPF e torna o contrato mais seguro juridicamente.",
-    whatHappensIfEmpty: "O documento será gerado apenas com o CPF. Não prejudica a validade, mas é menos completo.",
-    disableable: true,
+    hint: "Informe o RG. Se a pessoa usa a nova Carteira de Identidade Nacional (CIN) ou é estrangeira, informe esse documento de identidade e o órgão/país emissor.",
+    whereFind: "Na frente do documento de identidade; confira também o órgão emissor e o estado ou país.",
+    whyImportant: "Complementa o CPF na identificação da parte e reduz ambiguidades na qualificação do contrato.",
+    disableable: false,
   }),
   field(`${prefix}_nacionalidade`, `Nacionalidade do ${papel}`, "text", {
     required: false,
@@ -82,13 +84,13 @@ export const pessoaFisicaFields = (prefix, papel) => [
     disableable: true,
   }),
   field(`${prefix}_estado_civil`, `Estado Civil do ${papel}`, "select", {
-    required: false,
+    required: true,
     options: ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"],
     hint: "Selecione o estado civil atual. Em contratos de imóveis, se for casado(a), o cônjuge pode precisar assinar também.",
     whereFind: "Certidão de Nascimento (se solteiro) ou Certidão de Casamento (se casado/divorciado/viúvo)",
     whyImportant: "Em transações de imóveis e bens de alto valor, o estado civil pode exigir a participação do cônjuge no contrato.",
-    whatHappensIfEmpty: "O documento será gerado sem mencionar o estado civil. Em contratos de bens comuns do casal, isso pode ser questionado.",
-    disableable: true,
+    whatHappensIfEmpty: "Selecione o estado civil atual conforme os documentos da pessoa. Se houver dúvida ou divergência documental, confirme antes de concluir o contrato.",
+    disableable: false,
   }),
   field(`${prefix}_profissao`, `Profissão do ${papel}`, "text", {
     required: false,
@@ -141,7 +143,8 @@ export const parteQualificacaoText = (prefix, rotulo) =>
  * Gera os campos padrão para uma pessoa física, repetidos para múltiplas partes.
  *
  * Os campos são indexados: {prefix}_0_nome, {prefix}_0_cpf, {prefix}_1_nome, etc.
- * A parte 0 é obrigatória para nome e CPF; as demais são totalmente opcionais.
+ * A parte 0 exige nome, CPF, documento de identidade e estado civil. As partes
+ * seguintes só são exigidas quando adicionadas ao formulário.
  *
  * @param {string} prefix - Prefixo dos campos (ex: "vendedor", "comprador")
  * @param {string} papel  - Nome do papel para labels (ex: "Vendedor", "Comprador")
@@ -156,38 +159,38 @@ export const pessoaFisicaFieldsRepeated = (prefix, papel, count) => {
 
     result.push(
       field(`${prefix}_${i}_nome`, `Nome Completo do ${papel}${labelSuffix}`, "text", {
+        personName: true,
         required: i === 0,
         placeholder: "Nome completo como no documento",
         example: "Maria da Silva Santos",
         hint: "Digite o nome completo, exatamente como aparece no RG ou CNH. Não use apelidos.",
         whereFind: "RG, CPF, CNH ou Certidão de Nascimento",
         whyImportant:
-          "O nome identifica legalmente a pessoa no contrato. Se estiver diferente do documento oficial, o contrato pode ser contestado.",
+          "Ajuda a identificar as partes com clareza. Use a mesma grafia do documento apresentado para evitar divergências nos dados.",
         disableable: i !== 0,
       }),
       field(`${prefix}_${i}_cpf`, `CPF do ${papel}${labelSuffix}`, "cpf", {
         required: i === 0,
         placeholder: "000.000.000-00",
         example: "123.456.789-00",
-        hint: "O CPF tem 11 dígitos e será formatado automaticamente. É o documento mais importante para identificação.",
+        hint: "O CPF tem 11 dígitos e será formatado automaticamente. Confira os números no documento da pessoa.",
         whereFind:
           "Cartão do CPF, CNH, ou consulte gratuitamente no site da Receita Federal (receita.fazenda.gov.br)",
         whyImportant:
-          "O CPF é obrigatório em todo contrato. Ele identifica a pessoa perante a Receita Federal e garante a validade jurídica do documento.",
+          "Ajuda a distinguir pessoas com nomes parecidos e a conferir a identificação informada. A necessidade desse dado pode variar conforme o documento e o caso.",
         mask: "cpf",
         disableable: i !== 0,
         dependsOn: i === 0 ? null : `${prefix}_${i}_nome`,
       }),
       field(`${prefix}_${i}_rg`, `RG do ${papel}${labelSuffix}`, "text", {
-        required: false,
-        placeholder: "00.000.000-0 SSP/SP",
+        required: i === 0,
+        placeholder: "Ex.: 12.345.678-9 SSP/SP (RG ou CIN)",
         example: "12.345.678-9 SSP/SP",
-        hint: "Número do RG seguido do órgão que emitiu (ex: SSP/SP, DETRAN/RJ). Se tiver o novo RG (CIN), pode usar também.",
+        hint: "Informe o RG. Se a pessoa usa a nova Carteira de Identidade Nacional (CIN) ou é estrangeira, informe esse documento de identidade e o órgão/país emissor.",
         whereFind:
           "Documento de identidade (carteira de identidade). O órgão emissor fica na frente do documento, geralmente 'SSP' seguido do estado.",
-        whyImportant: "O RG complementa a identificação pelo CPF e torna o contrato mais seguro juridicamente.",
-        whatHappensIfEmpty: "O documento será gerado apenas com o CPF. Não prejudica a validade, mas é menos completo.",
-        disableable: true,
+        whyImportant: "Complementa o CPF na identificação da parte e reduz ambiguidades na qualificação do contrato.",
+        disableable: i !== 0,
         dependsOn: i === 0 ? null : `${prefix}_${i}_nome`,
       }),
       field(`${prefix}_${i}_nacionalidade`, `Nacionalidade do ${papel}${labelSuffix}`, "text", {
@@ -202,7 +205,7 @@ export const pessoaFisicaFieldsRepeated = (prefix, papel, count) => {
         dependsOn: i === 0 ? null : `${prefix}_${i}_nome`,
       }),
       field(`${prefix}_${i}_estado_civil`, `Estado Civil do ${papel}${labelSuffix}`, "select", {
-        required: false,
+        required: i === 0,
         options: ["Solteiro(a)", "Casado(a)", "Divorciado(a)", "Viúvo(a)", "União Estável"],
         hint: "Selecione o estado civil atual. Em contratos de imóveis, se for casado(a), o cônjuge pode precisar assinar também.",
         whereFind:
@@ -210,8 +213,8 @@ export const pessoaFisicaFieldsRepeated = (prefix, papel, count) => {
         whyImportant:
           "Em transações de imóveis e bens de alto valor, o estado civil pode exigir a participação do cônjuge no contrato.",
         whatHappensIfEmpty:
-          "O documento será gerado sem mencionar o estado civil. Em contratos de bens comuns do casal, isso pode ser questionado.",
-        disableable: true,
+          "Selecione o estado civil atual conforme os documentos da pessoa. Se houver dúvida ou divergência documental, confirme antes de concluir o contrato.",
+        disableable: i !== 0,
         dependsOn: i === 0 ? null : `${prefix}_${i}_nome`,
       }),
       field(`${prefix}_${i}_profissao`, `Profissão do ${papel}${labelSuffix}`, "text", {

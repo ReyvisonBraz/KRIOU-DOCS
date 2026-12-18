@@ -83,6 +83,7 @@ const compraVenda = {
           whyImportant: "Garante que ambas as partes estão compromissadas com o negócio. Funciona como uma 'multa' para quem desistir.",
           whatHappensIfEmpty: "O contrato será gerado sem cláusula de sinal. O pagamento será tratado conforme a forma escolhida acima.",
           disableable: true,
+          showIf: { field: "forma_pagamento", notEquals: "À vista" },
         }),
         field("condicoes_pagamento", "Condições de Pagamento", "textarea", {
           required: false,
@@ -93,6 +94,7 @@ const compraVenda = {
           whyImportant: "Sem detalhes claros de pagamento, podem surgir divergências futuras sobre datas e valores.",
           whatHappensIfEmpty: "O contrato mencionará apenas o valor total e a forma geral de pagamento, sem detalhar parcelas.",
           disableable: true,
+          showIf: { field: "forma_pagamento", notEquals: "À vista" },
         }),
       ],
     },
@@ -357,12 +359,15 @@ const compraVenda = {
   },
 
   clientNotes: [
-    "O sinal (arras) funciona como garantia: se o comprador desistir, perde o sinal. Se o vendedor desistir, devolve em dobro.",
+    "Quando há sinal (arras), o que acontece se uma parte desistir depende do contrato e das circunstâncias. Descreva com clareza o valor e as condições.",
     "Guarde uma via assinada do contrato. Cada parte deve ficar com uma via original.",
-    "As testemunhas devem ser maiores de 18 anos e não podem ser parentes das partes.",
-    "Para imóveis, é recomendável registrar o contrato no Cartório de Registro de Imóveis.",
-    "Para veículos, faça a transferência no DETRAN em até 30 dias para evitar multas.",
+    "Se houver testemunhas, escolha pessoas sem impedimentos legais; consulte o art. 228 do Código Civil.",
   ],
+  clientNotesByVariant: {
+    imovel: ["Na compra de imóvel, confira a matrícula e verifique no Registro de Imóveis quais atos e documentos são necessários para formalizar a transferência."],
+    terreno: ["Na compra de terreno, confira a matrícula e verifique no Registro de Imóveis quais atos e documentos são necessários para formalizar a transferência."],
+    veiculo: ["Na transferência de propriedade de veículo, o CTB prevê prazo de 30 dias para solicitar o novo registro. Confirme documentos e procedimento no Detran do seu estado."],
+  },
 
   internalNotes: [
     "Verificar se matrícula está atualizada (menos de 30 dias)",

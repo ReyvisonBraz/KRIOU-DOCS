@@ -306,3 +306,11 @@ describe("DocumentService rascunhos e onboarding", () => {
     expect(builder.eq).toHaveBeenCalledWith("id", "user-1");
   });
 });
+
+
+it("não presume pagamento aprovado ao inserir um documento", async () => {
+  const builder = createBuilder({ data: { id: "pending-doc", created_at: "2026-10-27T10:00:00Z", payment_status: "pending" }, error: null });
+  supabase.from.mockReturnValue(builder);
+  const result = await DocumentService.insert({ type: "legal" }, "user-1");
+  expect(result.paymentStatus).toBe("pending");
+});

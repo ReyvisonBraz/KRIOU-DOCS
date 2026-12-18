@@ -30,6 +30,7 @@ import { DocumentService } from "../services/DocumentService";
 import StorageService from "../utils/storage";
 import { sanitizeFormData } from "../utils/sanitization";
 import { useAutoSave } from "../hooks/useAutoSave";
+import { hasMeaningfulLegalDraft } from "../domain/documents/drafts";
 
 const LegalContext = createContext(null);
 
@@ -49,11 +50,16 @@ export const LegalProvider = ({ children, userId, isLoading, onSaveStatus }) => 
 
   // Funcao de auto-save — persiste localmente e sincroniza com nuvem
   const saveFn = useCallback((data) => {
-    if (!isReadyRef.current || Object.keys(data).length === 0) return;
-    const sanitized = sanitizeFormData(data);
+    if (!isReadyRef.current || !hasMeaningfulLegalDraft(data)) return;
+    const payloadWithMeta = {
+      ...data,
+      ...(documentType?.id ? { _draftDocumentTypeId: documentType.id, _draftDocumentTypeName: documentType.name || null } : {}),
+      ...(selectedVariant ? { _draftVariantId: selectedVariant } : {}),
+    };
+    const sanitized = sanitizeFormData(payloadWithMeta);
     StorageService.saveDraft(sanitized, userId, "legal");
     DocumentService.saveDraft(userId, "legal", sanitized, legalStep).catch(() => {});
-  }, [userId, legalStep]);
+  }, [userId, legalStep, documentType, selectedVariant]);
 
   const { saveStatus, triggerSave } = useAutoSave(legalFormData, saveFn);
 

@@ -30,3 +30,8 @@ supabase/.branches/
 # Artefato Windows
 nul
 .vercel
+
+# macOS & Maestri workspace
+.DS_Store
+**/.DS_Store
+.maestri/

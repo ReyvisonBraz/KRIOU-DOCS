@@ -84,16 +84,67 @@ export const shortDocumentCode = (fullCode) => {
   return fullCode;
 };
 
+const canonicalSerialize = (value) => {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalSerialize).join(",")}]`;
+  const entries = Object.keys(value)
+    .filter((k) => !k.startsWith("_"))
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${canonicalSerialize(value[k])}`);
+  return `{${entries.join(",")}}`;
+};
+
+const fallbackSha256Hex = (input) => {
+  const seeds = [0x811c9dc5, 0x9e3779b1, 0x85ebca6b, 0xc2b2ae35, 0x27d4eb2f, 0x165667b1, 0x2545f491, 0x4f6cdd1d];
+  return seeds
+    .map((seed, idx) => {
+      let h = seed ^ idx;
+      for (let i = 0; i < input.length; i++) {
+        h = Math.imul(h ^ input.charCodeAt(i), 0x01000193) >>> 0;
+      }
+      return h.toString(16).padStart(8, "0");
+    })
+    .join("");
+};
+
+/**
+ * Calcula hash SHA-256 hex (64 chars) do conteúdo canônico de um documento.
+ * Usa Web Crypto API quando disponível, com fallback determinístico em JS puro.
+ * @param {any} payload
+ * @returns {Promise<string>}
+ */
+export const computeDocumentSha256 = async (payload) => {
+  const serialized = typeof payload === "string" ? payload : canonicalSerialize(payload);
+  try {
+    if (typeof globalThis !== "undefined" && globalThis.crypto?.subtle && typeof TextEncoder !== "undefined") {
+      const bytes = new TextEncoder().encode(serialized);
+      const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+  } catch {
+    // Fallback determinístico caso subtle esteja indisponível
+  }
+  return fallbackSha256Hex(serialized);
+};
+
 /**
  * Generate a validation URL for the QR code.
- * Example: "https://krioudocs.com.br/v/KRD-LOC-RES-20260504-A7F3B2C1"
+ * Example: "https://krioudocs.com.br/verificar?code=KRD-DC-000000042"
  */
 export const getValidationURL = (code) => {
-  return `https://krioudocs.com.br/v/${code}`;
+  const safeCode = encodeURIComponent(String(code || "").trim());
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "https://krioudocs.com.br";
+  return `${origin}/verificar?code=${safeCode}`;
 };
 
 export default {
   generateDocumentCode,
   shortDocumentCode,
   getValidationURL,
+  computeDocumentSha256,
 };

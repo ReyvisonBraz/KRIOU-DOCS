@@ -157,11 +157,14 @@ const doacao = {
   },
 
   clientNotes: [
-    "Doação de imóvel acima de determinado valor exige escritura pública (cartório).",
-    "A doação está sujeita ao imposto ITCMD (varia por estado, geralmente 2% a 8% do valor do bem).",
-    "Doação com usufruto: você doa, mas continua morando/usando o bem até o fim do prazo ou até falecer.",
-    "Doação pode ser anulada por ingratidão do donatário (art. 557 do Código Civil).",
+    "A forma da doação e a necessidade de escritura ou registro variam conforme o bem e o negócio. Confirme as exigências com o cartório competente.",
+    "A doação pode gerar ITCMD. Alíquota, isenção e procedimento dependem da legislação da unidade federativa competente.",
+    "A revogação por ingratidão só cabe nas hipóteses e nos prazos previstos em lei; procure orientação antes de usar essa cláusula.",
   ],
+  clientNotesByVariant: {
+    usufruto: ["A cláusula de usufruto pode reservar ao doador o uso ou a fruição do bem. Descreva duração, alcance e responsabilidades com precisão."],
+    reversao: ["A cláusula de reversão precisa indicar com clareza a condição e o beneficiário, observadas as hipóteses previstas em lei."],
+  },
 
   internalNotes: [
     "Verificar isenção de ITCMD conforme legislação estadual",

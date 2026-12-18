@@ -157,10 +157,12 @@ const procuracao = {
   },
 
   clientNotes: [
-    "Procuração particular não precisa ir ao cartório, mas para atos imobiliários é recomendável reconhecer firma.",
-    "Você pode revogar (cancelar) a procuração a qualquer momento, bastando notificar o outorgado por escrito.",
-    "A procuração Ad Judicia (para advogado) é obrigatória para ter representação em processos judiciais.",
+    "A forma da procuração e a necessidade de reconhecimento de firma dependem do ato e de quem vai recebê-la. Confirme esses requisitos antes de assinar.",
+    "A revogação do mandato tem exceções e pode não produzir efeitos contra terceiros que não foram informados. Confirme como comunicar a revogação.",
   ],
+  clientNotesByVariant: {
+    "ad-judicia": ["Para atuar em juízo, a pessoa procuradora deve ser advogada habilitada. Poderes especiais precisam constar expressamente quando a lei os exigir."],
+  },
 
   internalNotes: [
     "Verificar se finalidade exige firma reconhecida em cartório",

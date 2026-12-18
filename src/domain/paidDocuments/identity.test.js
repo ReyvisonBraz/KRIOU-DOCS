@@ -79,3 +79,15 @@ describe("paidDocumentIdentity", () => {
     });
   });
 });
+
+
+it("metadados de modelos preservados não consomem correção de identidade", () => {
+  const base = createPaidIdentitySnapshot({ type: "legal", documentType: "compra-venda", legalData: { vendedor_0_nome: "Ana" } });
+  const preserved = createPaidIdentitySnapshot({ type: "legal", documentType: "compra-venda", legalData: { vendedor_0_nome: "Ana", _templateSnapshot: { name: "Nome do modelo", documentBody: { clause: { name: "Parte do modelo" } } } } });
+  expect(preserved).toMatchObject({
+    version: base.version,
+    type: base.type,
+    documentType: base.documentType,
+    fields: base.fields,
+  });
+});

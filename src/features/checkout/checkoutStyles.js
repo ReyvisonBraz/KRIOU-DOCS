@@ -101,7 +101,7 @@ export const checkoutStyles = {
   optionSelected: {
     background: "var(--surface-3)",
     border: "2px solid var(--coral)",
-    boxShadow: "0 0 0 4px rgba(244,63,94,0.08)",
+    boxShadow: "0 0 0 4px color-mix(in srgb, var(--coral) 10%, transparent)",
   },
   optionIconBox: {
     minWidth: 48,
@@ -117,7 +117,7 @@ export const checkoutStyles = {
     transition: "all 0.2s ease",
   },
   optionIconBoxSelected: {
-    background: "rgba(244,63,94,0.12)",
+    background: "color-mix(in srgb, var(--coral) 12%, var(--surface))",
   },
   optionLabel: {
     fontFamily: "var(--font-body)",
@@ -182,13 +182,13 @@ export const checkoutStyles = {
     gap: 10,
     marginTop: 24,
     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-    boxShadow: "0 4px 20px rgba(244,63,94,0.3)",
+    boxShadow: "0 2px 8px rgba(32,44,39,0.12)",
     minHeight: 56,
     outline: "none",
   },
   payButtonHover: {
     background: "var(--coral-hover)",
-    boxShadow: "0 6px 28px rgba(244,63,94,0.4)",
+    boxShadow: "0 4px 12px rgba(32,44,39,0.14)",
   },
   payButtonDisabled: {
     opacity: 0.6,
@@ -278,7 +278,7 @@ export const checkoutStyles = {
     width: 44,
     height: 44,
     borderRadius: 12,
-    background: "rgba(20,184,166,0.1)",
+    background: "color-mix(in srgb, var(--teal) 10%, var(--surface))",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -334,7 +334,7 @@ export const checkoutStyles = {
     color: "#fff",
     minHeight: 52,
     transition: "all 0.2s ease",
-    boxShadow: "0 4px 16px rgba(244,63,94,0.25)",
+    boxShadow: "0 2px 8px rgba(32,44,39,0.12)",
     outline: "none",
   },
 

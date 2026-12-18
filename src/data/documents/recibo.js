@@ -46,9 +46,9 @@ const recibo = {
           hint: "Nome completo da pessoa ou razão social da empresa que recebeu o pagamento.",
           whyImportant: "Identifica quem recebeu o dinheiro. Deve coincidir com o nome no CPF ou CNPJ informado.",
         }),
-        field("cpf_recebedor", "CPF / CNPJ", "cpf", {
+        field("cpf_recebedor", "CPF / CNPJ", "cpf_cnpj", {
           required: true,
-          placeholder: "000.000.000-00",
+          placeholder: "000.000.000-00 ou 00.000.000/0001-00",
           example: "123.456.789-00",
           hint: "CPF (se pessoa física, 11 dígitos) ou CNPJ (se empresa, 14 dígitos) de quem recebeu o pagamento.",
           whereFind: "CPF: documento de identidade, CNH ou site da Receita Federal. CNPJ: nota fiscal, contrato social ou site da Receita Federal.",
@@ -67,9 +67,9 @@ const recibo = {
           example: "João Pereira Lima",
           hint: "Nome completo da pessoa ou empresa que efetuou o pagamento.",
         }),
-        field("cpf_pagador", "CPF / CNPJ", "cpf", {
+        field("cpf_pagador", "CPF / CNPJ", "cpf_cnpj", {
           required: true,
-          placeholder: "000.000.000-00",
+          placeholder: "000.000.000-00 ou 00.000.000/0001-00",
           example: "987.654.321-00",
           hint: "CPF ou CNPJ de quem fez o pagamento.",
         }),
@@ -179,9 +179,9 @@ const recibo = {
   },
 
   clientNotes: [
-    "O recibo é seu comprovante de pagamento. Guarde-o por pelo menos 5 anos.",
-    "Preencha o valor por extenso com atenção — é a proteção mais importante contra fraudes.",
-    "Para valores altos, é recomendável que o recibo seja assinado na presença de testemunhas.",
+    "Guarde o recibo e os comprovantes pelo prazo adequado ao tipo de pagamento; os prazos de guarda podem variar.",
+    "Confira valor em números e por extenso, motivo, data, forma de pagamento e identificação de quem pagou e recebeu.",
+    "Testemunhas podem reforçar a prova em alguns casos, mas a necessidade depende da finalidade do documento.",
   ],
 
   internalNotes: [],

@@ -162,8 +162,8 @@ const uniaoEstavel = {
   },
 
   clientNotes: [
-    "A união estável pode ser registrada em cartório para ter mais segurança jurídica.",
-    "O regime de bens pode ser alterado mediante acordo entre as partes e escritura pública.",
+    "A escritura ou o registro podem formalizar a união, mas os efeitos dependem da situação e do regime de bens escolhido.",
+    "A escolha do regime de bens e sua alteração posterior têm requisitos próprios. Confirme a forma de formalização adequada à situação do casal.",
     "Na dissolução consensual, ambas as partes devem concordar com todos os termos.",
   ],
 

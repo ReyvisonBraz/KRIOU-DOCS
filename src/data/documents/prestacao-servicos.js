@@ -540,9 +540,9 @@ const prestacaoServicos = {
   },
 
   clientNotes: [
-    "Este contrato é específico para serviços sem vínculo empregatício.",
-    "O contratado é responsável pelos seus próprios encargos trabalhistas e fiscais.",
-    "Para serviços de maior complexidade, recomenda-se a variante de Consultoria.",
+    "O nome do contrato não define, sozinho, se há vínculo de emprego; as condições reais do trabalho são relevantes.",
+    "Defina responsabilidades fiscais e trabalhistas conforme a lei aplicável. O contrato não afasta obrigações legais.",
+    "Escolha a variante que melhor descreve o escopo, as entregas e o prazo do serviço.",
   ],
   internalNotes: [
     "Cobrir serviços temporários e projetos com prazo determinado.",

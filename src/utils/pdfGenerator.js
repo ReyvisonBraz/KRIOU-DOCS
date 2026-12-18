@@ -150,7 +150,7 @@ const drawSidebar = (doc, data, primary, accent, compact = false) => {
   drawSidebarSection(doc, "IDIOMAS", languages, y, primary);
 };
 
-export const generateResumePDF = (formData, template) => {
+export const generateResumePDF = (formData, template, metadata = {}) => {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const primary = accessibleColor(hexToRgb(template?.color || "#1E3A5F"));
   const accent = accessibleColor(hexToRgb(template?.accent || "#2563A6"));
@@ -274,6 +274,12 @@ export const generateResumePDF = (formData, template) => {
   }
 
   drawFooter(doc);
+  if (metadata.documentCode) {
+    for (let page = 1; page <= doc.getNumberOfPages(); page += 1) {
+      doc.setPage(page); doc.setFontSize(6); doc.setTextColor(120, 120, 120);
+      doc.text(`Código: ${metadata.documentCode}`, 14, 292);
+    }
+  }
   return doc;
 };
 

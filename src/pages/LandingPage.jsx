@@ -63,9 +63,8 @@ const LandingPage = () => {
           inset: 0;
           z-index: -2;
           background:
-            linear-gradient(120deg, rgba(244,63,94,0.10), transparent 32%),
-            linear-gradient(235deg, rgba(20,184,166,0.12), transparent 38%),
-            radial-gradient(circle at 50% 0%, rgba(212,175,55,0.08), transparent 30%),
+            linear-gradient(120deg, color-mix(in srgb, var(--coral) 5%, transparent), transparent 32%),
+            radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--gold) 5%, transparent), transparent 26%),
             var(--navy);
         }
         .landing-grid {
@@ -77,32 +76,32 @@ const LandingPage = () => {
         .hero-preview {
           position: relative;
           min-height: 560px;
-          perspective: 1400px;
+          perspective: none;
         }
         .doc-stack {
           position: absolute;
           inset: 16px 0 0 34px;
-          transform: rotateX(7deg) rotateY(-12deg) rotateZ(1deg);
+          transform: translateX(18px) rotate(1deg);
           transform-origin: center;
         }
         .doc-sheet {
           position: absolute;
           width: min(410px, 78vw);
           min-height: 520px;
-          border-radius: 8px;
-          background: #fbfaf6;
-          color: #15151f;
+          border-radius: 10px;
+          background: #fff;
+          color: #202C27;
           /* Contorno do papel: hairline fixo, para a folha ter a mesma
              aparencia nos dois temas (mesmo principio do preview real). */
           border: 1px solid rgba(0,0,0,0.14);
-          box-shadow: 0 30px 90px rgba(0,0,0,0.42);
+          box-shadow: 0 18px 44px rgba(31,50,40,0.12);
           overflow: hidden;
         }
         .doc-sheet.back {
           top: 34px;
           left: 84px;
-          transform: rotate(4deg) scale(0.92);
-          opacity: 0.42;
+          transform: rotate(2deg) scale(0.96);
+          opacity: 0.68;
         }
         .doc-sheet.front {
           top: 0;
@@ -113,11 +112,10 @@ const LandingPage = () => {
           right: 0;
           bottom: 42px;
           width: min(340px, calc(100vw - 40px));
-          border: 1px solid rgba(255,255,255,0.11);
-          background: rgba(26,26,54,0.92);
-          backdrop-filter: blur(18px);
-          border-radius: 18px;
-          box-shadow: 0 26px 70px rgba(0,0,0,0.32);
+          border: 1px solid var(--border);
+          background: var(--surface);
+          border-radius: 14px;
+          box-shadow: var(--card-shadow);
           padding: 16px;
         }
         .doc-action-pill {
@@ -127,7 +125,7 @@ const LandingPage = () => {
           min-height: 38px;
           padding: 0 12px;
           border-radius: 12px;
-          background: rgba(255,255,255,0.055);
+          background: var(--surface-2);
           color: var(--text-dim);
           font-size: 12px;
           font-weight: 700;
@@ -148,7 +146,7 @@ const LandingPage = () => {
           }
           .doc-stack {
             left: 50%;
-            transform: translateX(-50%) rotateX(5deg) rotateY(-7deg);
+          transform: translateX(-50%) rotate(1deg);
           }
           .document-toolbar {
             left: 50%;
@@ -179,7 +177,7 @@ const LandingPage = () => {
       `}</style>
 
       <div className="landing-shell">
-        <header className="sticky top-0 z-50 border-b border-border" style={{ background: "rgba(9,9,20,0.88)", backdropFilter: "blur(16px)" }}>
+        <header className="sticky top-0 z-50 border-b border-border" style={{ background: "var(--nav-bg)", backdropFilter: "blur(12px)" }}>
           <div className="max-w-[1220px] mx-auto px-5 md:px-8 h-[68px] flex items-center justify-between">
             <button
               onClick={() => navigate("landing")}
@@ -403,10 +401,10 @@ const LandingPage = () => {
                     style={{ borderRadius: 16, animationDelay: `${index * 0.05}s` }}
                   >
                     <div style={{ height: 116, background: `linear-gradient(135deg, ${tpl.color}, ${tpl.accent})`, padding: 18 }}>
-                      <div style={{ width: 92, height: 66, borderRadius: 6, background: "rgba(9,9,20,0.76)", padding: 10 }}>
+                      <div style={{ width: 92, height: 66, borderRadius: 8, background: "var(--surface-2)", border: "1px solid var(--border)", padding: 10 }}>
                         <div style={{ height: 4, width: "70%", borderRadius: 6, background: tpl.accent, marginBottom: 8 }} />
-                        <div style={{ height: 3, width: "100%", borderRadius: 6, background: "rgba(255,255,255,0.16)", marginBottom: 5 }} />
-                        <div style={{ height: 3, width: "78%", borderRadius: 6, background: "rgba(255,255,255,0.12)" }} />
+                        <div style={{ height: 3, width: "100%", borderRadius: 6, background: "var(--border)", marginBottom: 5 }} />
+                        <div style={{ height: 3, width: "78%", borderRadius: 6, background: "var(--border)" }} />
                       </div>
                     </div>
                     <div className="p-5">
@@ -474,8 +472,8 @@ const LandingPage = () => {
                     padding: 24,
                     borderRadius: 16,
                     borderColor: plan.highlight ? "var(--coral)" : "var(--border)",
-                    background: plan.highlight ? "linear-gradient(180deg, rgba(244,63,94,0.13), var(--surface) 48%)" : "var(--surface)",
-                    transform: plan.highlight ? "translateY(-4px)" : "none",
+                    background: plan.highlight ? "linear-gradient(180deg, color-mix(in srgb, var(--coral) 8%, var(--surface)), var(--surface) 48%)" : "var(--surface)",
+                    transform: "none",
                     animationDelay: `${index * 0.05}s`,
                   }}
                 >

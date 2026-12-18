@@ -160,6 +160,7 @@ const CheckoutPage = () => {
         };
         await generatePDF({
           type: "GENERATE_LEGAL",
+          documentCode: completedDocument.code, revision: completedDocument.revision,
           formData: completedDocument.legalData || {},
           docType: completedType,
           disabledFields: completedDocument.disabledFields || {},
@@ -172,6 +173,7 @@ const CheckoutPage = () => {
         } : null);
         await generatePDF({
           type: "GENERATE_RESUME",
+          documentCode: completedDocument.code, revision: completedDocument.revision,
           formData: completedDocument.formData || {},
           template: completedTemplate,
         });

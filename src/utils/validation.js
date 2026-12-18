@@ -36,6 +36,47 @@ export function validateCpf(cpf) {
   return remainder === parseInt(digits[10]);
 }
 
+/**
+ * Validate a Brazilian CNPJ using the official Mod11 checksum algorithm.
+ * Rejects all-same-digit sequences (e.g. 00.000.000/0000-00).
+ * @param {string} cnpj - CNPJ with or without formatting
+ * @returns {boolean} True if CNPJ is mathematically valid
+ */
+export function validateCnpj(cnpj) {
+  const digits = String(cnpj || "").replace(/\D/g, "");
+  if (digits.length !== 14) return false;
+  if (/^(\d)\1{13}$/.test(digits)) return false;
+
+  const calcDigit = (slice, weights) => {
+    let sum = 0;
+    for (let i = 0; i < weights.length; i++) {
+      sum += parseInt(slice[i], 10) * weights[i];
+    }
+    const remainder = sum % 11;
+    return remainder < 2 ? 0 : 11 - remainder;
+  };
+
+  const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const d1 = calcDigit(digits.slice(0, 12), w1);
+  if (d1 !== parseInt(digits[12], 10)) return false;
+
+  const w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const d2 = calcDigit(digits.slice(0, 13), w2);
+  return d2 === parseInt(digits[13], 10);
+}
+
+/**
+ * Validate either a CPF (11 digits) or CNPJ (14 digits).
+ * @param {string} doc
+ * @returns {boolean}
+ */
+export function validateCpfOrCnpj(doc) {
+  const digits = String(doc || "").replace(/\D/g, "");
+  if (digits.length === 11) return validateCpf(digits);
+  if (digits.length === 14) return validateCnpj(digits);
+  return false;
+}
+
 // ─── Validation Rules ───
 export const VALIDATION_RULES = {
   /**
@@ -69,6 +110,20 @@ export const VALIDATION_RULES = {
    * @returns {boolean} Is valid CPF
    */
   cpf: (cpf) => validateCpf(cpf),
+
+  /**
+   * CNPJ validation using Mod11 checksum.
+   * @param {string} cnpj - CNPJ with or without formatting
+   * @returns {boolean} Is valid CNPJ
+   */
+  cnpj: (cnpj) => validateCnpj(cnpj),
+
+  /**
+   * Accepts valid 11-digit CPF or 14-digit CNPJ.
+   * @param {string} doc
+   * @returns {boolean}
+   */
+  cpfOrCnpj: (doc) => validateCpfOrCnpj(doc),
 
   /**
    * Phone validation (Brazilian format)

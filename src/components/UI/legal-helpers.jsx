@@ -6,13 +6,14 @@
  * OptionalFieldToggle, ClientNoteBanner, LegalFieldRenderer
  *
  * Design: Luxury Refined + Bold Editorial
- * Colors: --navy, --coral (#F43F5E), --gold (#D4AF37), --teal (#14B8A6)
+ * Colors and typography come from the shared Paper & Forest tokens.
  * Typography: 'Outfit' display, 'Plus Jakarta Sans' body
  *
  * @module components/ui/legal-helpers
  */
 
 import React from "react";
+import { suggestPersonNameCapitalization } from "../../domain/documents/nameCapitalization";
 
 /* ───────────────────────────────────────────
  * Shared style constants
@@ -22,7 +23,7 @@ const fontBody = "var(--font-body)";
 
 const focusRing = {
   outline: "none",
-  boxShadow: "0 0 0 2px var(--coral), 0 0 0 4px rgba(244,63,94,0.2)",
+  boxShadow: "0 0 0 2px var(--coral), 0 0 0 4px color-mix(in srgb, var(--coral) 22%, transparent)",
 };
 
 const touchTarget = { minHeight: 44, minWidth: 44 };
@@ -32,7 +33,15 @@ const touchTarget = { minHeight: 44, minWidth: 44 };
  * ─────────────────────────────────────────── */
 export const VariantSelector = ({ variants, selected, onSelect }) => {
   return (
-    <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+    <div
+      className="le-variant-selector"
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))",
+        gap: 12,
+        width: "100%",
+      }}
+    >
       {variants.map((variant) => {
         const isActive = selected === variant.id;
         return (
@@ -40,8 +49,7 @@ export const VariantSelector = ({ variants, selected, onSelect }) => {
             key={variant.id}
             onClick={() => onSelect(variant.id)}
             style={{
-              flex: "1 1 200px",
-              maxWidth: 280,
+              width: "100%",
               padding: "18px 20px",
               borderRadius: 12,
               border: isActive
@@ -246,7 +254,11 @@ export const SectionHeader = ({ title, subtitle, icon, number }) => {
  * ─────────────────────────────────────────── */
 export const LegalHelpButton = ({ helpText, label }) => {
   const [open, setOpen] = React.useState(false);
+  const [placement, setPlacement] = React.useState("below");
+  const [maxPopupHeight, setMaxPopupHeight] = React.useState(420);
   const containerRef = React.useRef(null);
+  const popupRef = React.useRef(null);
+  const helpId = React.useId();
 
   // Close on outside click
   React.useEffect(() => {
@@ -259,9 +271,48 @@ export const LegalHelpButton = ({ helpText, label }) => {
         setOpen(false);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const updatePlacement = () => {
+      const trigger = containerRef.current?.querySelector("button");
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const topBar = document.querySelector(".le-step-indicator");
+      const topSafe = topBar?.getBoundingClientRect().bottom || 0;
+      const bottomBar = [...document.querySelectorAll("body *")].find((el) => {
+        const bounds = el.getBoundingClientRect();
+        return (
+          getComputedStyle(el).position === "fixed" &&
+          bounds.bottom >= window.innerHeight - 1 &&
+          bounds.top > window.innerHeight * 0.5
+        );
+      });
+      const bottomSafe = bottomBar
+        ? bottomBar.getBoundingClientRect().top
+        : window.innerHeight;
+      const roomBelow = Math.max(0, bottomSafe - rect.bottom - 8);
+      const roomAbove = Math.max(0, rect.top - topSafe - 8);
+      const preferred =
+        roomBelow >= 220 || roomBelow >= roomAbove ? "below" : "above";
+      const available = preferred === "above" ? roomAbove : roomBelow;
+      setPlacement(preferred);
+      setMaxPopupHeight(
+        Math.max(120, Math.min(420, window.innerHeight * 0.54, available - 8)),
+      );
+    };
+    const frame = requestAnimationFrame(updatePlacement);
     document.addEventListener("mousedown", handleClickOutside);
-    return () =>
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updatePlacement);
+    document.addEventListener("scroll", updatePlacement, true);
+    return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updatePlacement);
+      document.removeEventListener("scroll", updatePlacement, true);
+    };
   }, [open]);
 
   return (
@@ -270,19 +321,21 @@ export const LegalHelpButton = ({ helpText, label }) => {
       style={{ position: "relative", display: "inline-flex" }}
     >
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         aria-label={label ? `Ajuda: ${label}` : "Ver ajuda"}
         aria-expanded={open}
+        aria-controls={helpId}
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 10,
+          width: 28,
+          height: 28,
+          borderRadius: 8,
           border: open
-            ? "2px solid var(--coral)"
+            ? "1.5px solid var(--coral)"
             : "1px solid var(--border)",
           background: open ? "var(--coral)" : "var(--surface-2)",
           color: open ? "#fff" : "var(--text-muted)",
-          fontSize: 16,
+          fontSize: 13,
           fontWeight: 700,
           fontFamily: fontDisplay,
           cursor: "pointer",
@@ -323,12 +376,20 @@ export const LegalHelpButton = ({ helpText, label }) => {
 
       {open && (
         <div
+          ref={popupRef}
+          id={helpId}
+          role="region"
+          aria-label={label ? `Ajuda para ${label}` : "Ajuda do campo"}
           style={{
             position: "absolute",
-            top: "calc(100% + 8px)",
+            top: placement === "below" ? "calc(100% + 8px)" : "auto",
+            bottom: placement === "above" ? "calc(100% + 8px)" : "auto",
             right: 0,
             width: 320,
             maxWidth: "calc(100vw - 48px)",
+            maxHeight: `${maxPopupHeight}px`,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
             background: "var(--surface)",
             border: "1px solid var(--border)",
             borderRadius: 12,
@@ -362,6 +423,7 @@ export const LegalHelpButton = ({ helpText, label }) => {
               {label ? `Ajuda: ${label}` : "Ajuda"}
             </span>
             <button
+              type="button"
               onClick={() => setOpen(false)}
               aria-label="Fechar ajuda"
               style={{
@@ -504,54 +566,26 @@ export const ClientNoteBanner = ({ notes }) => {
   if (!notes || notes.length === 0) return null;
 
   return (
-    <div
+    <details
       style={{
         background: "rgba(212,175,55,0.06)",
         border: "1px solid rgba(212,175,55,0.3)",
         borderRadius: 14,
-        padding: "18px 22px",
-        marginBottom: 24,
+        padding: "0 16px",
+        marginBottom: 16,
       }}
     >
-      {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          marginBottom: 14,
-        }}
-      >
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: "rgba(212,175,55,0.15)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 17,
-            flexShrink: 0,
-          }}
-        >
-          ⚠️
-        </div>
-        <span
-          style={{
-            fontSize: 14,
-            fontWeight: 700,
-            fontFamily: fontDisplay,
-            color: "var(--gold)",
-            letterSpacing: "0.01em",
-          }}
-        >
-          Leia antes de preencher
-        </span>
-      </div>
+      <summary style={{ minHeight: 48, display: "flex", alignItems: "center", gap: 9, cursor: "pointer", color: "var(--gold)", fontSize: 13, fontWeight: 700, fontFamily: fontDisplay }}>
+        <span aria-hidden="true">ⓘ</span>
+        Orientações úteis antes de assinar
+        <span style={{ color: "var(--text-muted)", fontSize: 12, fontWeight: 500 }}>({notes.length})</span>
+      </summary>
 
-      {/* Notes */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <p style={{ margin: "0 0 10px", fontSize: 12, fontFamily: fontBody, color: "var(--text-dim)", lineHeight: 1.5 }}>
+        Estas informações são gerais. Requisitos podem variar conforme o caso, o local e o órgão responsável; confirme antes de assinar.
+      </p>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 14 }}>
         {notes.map((note, i) => (
           <div
             key={i}
@@ -583,7 +617,7 @@ export const ClientNoteBanner = ({ notes }) => {
           </div>
         ))}
       </div>
-    </div>
+    </details>
   );
 };
 
@@ -652,6 +686,26 @@ const formatCpf = (raw) => {
 };
 
 /**
+ * Formats a raw string as a Brazilian CNPJ: XX.XXX.XXX/XXXX-XX
+ */
+const formatCnpj = (raw) => {
+  const digits = raw.replace(/\D/g, "").slice(0, 14);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  if (digits.length <= 8) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`;
+  if (digits.length <= 12) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
+  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
+};
+
+/**
+ * Formats either a CPF (<=11 digits) or CNPJ (>11 digits).
+ */
+const formatCpfOrCnpj = (raw) => {
+  const digits = raw.replace(/\D/g, "").slice(0, 14);
+  return digits.length > 11 ? formatCnpj(digits) : formatCpf(digits);
+};
+
+/**
  * Parses a raw numeric string as Brazilian currency (R$ X.XXX,XX).
  */
 const formatMonetary = (raw) => {
@@ -671,9 +725,16 @@ export const LegalFieldRenderer = ({
   error,
   disabled,
   onToggleDisabled,
+  onFocusField,
+  onLookupCnpj,
 }) => {
+  const fieldId = React.useId();
+  const errorId = `${fieldId}-error`;
   const isOptional = fieldDef.disableable && !fieldDef.required;
   const isDisabled = disabled;
+  const nameSuggestion = fieldDef.personName
+    ? suggestPersonNameCapitalization(value || "")
+    : null;
   const hasHelp =
     fieldDef.hint ||
     fieldDef.example ||
@@ -686,8 +747,8 @@ export const LegalFieldRenderer = ({
   /* Build shared input style, merging error state */
   const inputErrorStyle = error
     ? {
-        borderColor: "var(--coral)",
-        boxShadow: "0 0 0 3px rgba(244,63,94,0.15)",
+        borderColor: "var(--danger)",
+        boxShadow: "0 0 0 3px color-mix(in srgb, var(--danger) 15%, transparent)",
       }
     : {};
 
@@ -709,26 +770,26 @@ export const LegalFieldRenderer = ({
         }}
       >
         <label
+          htmlFor={fieldId}
           style={{
-            fontSize: 12,
-            fontWeight: 600,
+            fontSize: 13,
+            fontWeight: 700,
             fontFamily: fontBody,
-            color: "var(--text-muted)",
-            textTransform: "uppercase",
-            letterSpacing: "0.05em",
+            color: "var(--text)",
+            letterSpacing: "-0.005em",
             flex: 1,
           }}
         >
           {fieldDef.label}
           {fieldDef.required && (
-            <span style={{ color: "var(--coral)", marginLeft: 3 }}>*</span>
+            <span style={{ color: "var(--danger)", marginLeft: 3 }}>*</span>
           )}
           {isOptional && !fieldDef.required && (
             <span
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 color: "var(--text-muted)",
-                fontWeight: 400,
+                fontWeight: 500,
                 textTransform: "none",
                 marginLeft: 6,
                 letterSpacing: "0",
@@ -744,21 +805,10 @@ export const LegalFieldRenderer = ({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 5,
+              gap: 4,
               flexShrink: 0,
             }}
           >
-            <span
-              style={{
-                fontSize: 10,
-                fontFamily: fontBody,
-                color: "var(--coral)",
-                fontWeight: 600,
-                letterSpacing: "0.02em",
-              }}
-            >
-              ver dica
-            </span>
             <LegalHelpButton helpText={helpText} label={fieldDef.label} />
           </div>
         )}
@@ -802,6 +852,7 @@ export const LegalFieldRenderer = ({
         <>
           {fieldDef.type === "textarea" ? (
             <textarea
+              id={fieldId}
               className="input-field"
               rows={4}
               placeholder={
@@ -809,13 +860,22 @@ export const LegalFieldRenderer = ({
                 `Digite ${fieldDef.label.toLowerCase()}`
               }
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) => onChange(fieldDef.key, e.target.value)}
               style={{ resize: "vertical", ...inputErrorStyle }}
             />
           ) : fieldDef.type === "select" ? (
             <select
+              id={fieldId}
               className="input-field"
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) => onChange(fieldDef.key, e.target.value)}
               style={inputErrorStyle}
             >
@@ -828,27 +888,42 @@ export const LegalFieldRenderer = ({
             </select>
           ) : fieldDef.type === "date" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="date"
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) => onChange(fieldDef.key, e.target.value)}
               style={inputErrorStyle}
             />
           ) : fieldDef.type === "email" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="email"
               placeholder={fieldDef.placeholder || "email@exemplo.com"}
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) => onChange(fieldDef.key, e.target.value)}
               style={inputErrorStyle}
             />
           ) : fieldDef.type === "phone" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="tel"
               placeholder={fieldDef.placeholder || "(XX) XXXXX-XXXX"}
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) =>
                 onChange(fieldDef.key, formatPhone(e.target.value))
               }
@@ -856,10 +931,15 @@ export const LegalFieldRenderer = ({
             />
           ) : fieldDef.type === "cep" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="text"
               placeholder={fieldDef.placeholder || "00000-000"}
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) =>
                 onChange(fieldDef.key, formatCep(e.target.value))
               }
@@ -867,21 +947,63 @@ export const LegalFieldRenderer = ({
             />
           ) : fieldDef.type === "cpf" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="text"
               placeholder={fieldDef.placeholder || "000.000.000-00"}
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) =>
                 onChange(fieldDef.key, formatCpf(e.target.value))
               }
               style={inputErrorStyle}
             />
+          ) : fieldDef.type === "cnpj" ? (
+            <input
+              id={fieldId}
+              className="input-field"
+              type="text"
+              placeholder={fieldDef.placeholder || "00.000.000/0001-00"}
+              value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
+              onChange={(e) =>
+                onChange(fieldDef.key, formatCnpj(e.target.value))
+              }
+              style={inputErrorStyle}
+            />
+          ) : fieldDef.type === "cpf_cnpj" ? (
+            <input
+              id={fieldId}
+              className="input-field"
+              type="text"
+              placeholder={fieldDef.placeholder || "000.000.000-00 ou 00.000.000/0001-00"}
+              value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
+              onChange={(e) =>
+                onChange(fieldDef.key, formatCpfOrCnpj(e.target.value))
+              }
+              style={inputErrorStyle}
+            />
           ) : fieldDef.type === "monetary" || fieldDef.type === "money" ? (
             <input
+              id={fieldId}
               className="input-field"
               type="text"
               placeholder={fieldDef.placeholder || "R$ 0,00"}
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) =>
                 onChange(fieldDef.key, formatMonetary(e.target.value))
               }
@@ -890,16 +1012,85 @@ export const LegalFieldRenderer = ({
           ) : (
             /* default: text */
             <input
+              id={fieldId}
               className="input-field"
               type="text"
+              autoCapitalize={fieldDef.personName ? "words" : undefined}
               placeholder={
                 fieldDef.placeholder ||
                 `Digite ${fieldDef.label.toLowerCase()}`
               }
               value={value || ""}
+              aria-required={fieldDef.required || undefined}
+              aria-invalid={error ? "true" : undefined}
+              aria-describedby={error ? errorId : undefined}
+              onFocus={() => onFocusField?.(fieldDef.key)}
               onChange={(e) => onChange(fieldDef.key, e.target.value)}
               style={inputErrorStyle}
             />
+          )}
+
+          {(fieldDef.type === "cnpj" || fieldDef.type === "cpf_cnpj")
+            && onLookupCnpj
+            && String(value || "").replace(/\D/g, "").length === 14 && (
+            <div style={{ marginTop: 6 }}>
+              <button
+                type="button"
+                onClick={() => onLookupCnpj(fieldDef.key, value)}
+                style={{
+                  minHeight: 36,
+                  padding: "6px 12px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border)",
+                  background: "var(--surface-2)",
+                  color: "var(--teal)",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  fontFamily: fontBody,
+                  cursor: "pointer",
+                }}
+              >
+                Buscar CNPJ na Receita (BrasilAPI)
+              </button>
+            </div>
+          )}
+
+          {nameSuggestion && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "4px 8px",
+                marginTop: 6,
+                fontSize: 12,
+                fontFamily: fontBody,
+                color: "var(--text-muted)",
+                lineHeight: 1.4,
+              }}
+            >
+              <span>Sugestão de iniciais maiúsculas:</span>
+              <strong style={{ color: "var(--text)" }}>{nameSuggestion}</strong>
+              <button
+                type="button"
+                onClick={() => onChange(fieldDef.key, nameSuggestion)}
+                aria-label={`Usar sugestão de nome: ${nameSuggestion}`}
+                style={{
+                  minHeight: 40,
+                  padding: "4px 10px",
+                  borderRadius: 8,
+                  border: "1px solid var(--border)",
+                  background: "var(--surface-2)",
+                  color: "var(--teal)",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  fontFamily: fontBody,
+                  cursor: "pointer",
+                }}
+              >
+                Usar sugestão
+              </button>
+            </div>
           )}
 
           {/* Inline example hint */}
@@ -910,7 +1101,7 @@ export const LegalFieldRenderer = ({
             fieldDef.type !== "date" && (
               <div
                 style={{
-                  fontSize: 11,
+                  fontSize: 12,
                   fontFamily: fontBody,
                   color: "var(--text-muted)",
                   marginTop: 5,
@@ -934,8 +1125,10 @@ export const LegalFieldRenderer = ({
           {/* Error message */}
           {error && (
             <div
+              id={errorId}
+              role="alert"
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontFamily: fontBody,
                 color: "var(--coral)",
                 marginTop: 5,

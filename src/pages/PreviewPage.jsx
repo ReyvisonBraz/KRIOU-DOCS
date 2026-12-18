@@ -1,7 +1,25 @@
-import React from "react";
+import DocumentWorkspaceStyles from "../components/DocumentWorkspaceStyles";
+import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
 import { Icon } from "../components/Icons";
 import { Button, AppNavbar, Card } from "../components/UI";
+import { prepareDocumentEdit } from "../domain/documents/prepareEdit";
+import DocumentAssistantPanel from "../components/DocumentAssistantPanel";
+import DocumentTasksPanel from "../components/DocumentTasksPanel";
+import DocumentReviewPanel from "../components/DocumentReviewPanel";
+import ReusableClientData from "../components/ReusableClientData";
+import { reviewDocument, documentFieldsFingerprint } from "../domain/documents/review";
+import DocumentHistoryPanel from "../components/DocumentHistoryPanel";
+import { DocumentHistoryService } from "../services/DocumentHistoryService";
+import { DocumentAccessService } from "../services/DocumentAccessService";
+import { DocumentService } from "../services/DocumentService";
+import { DocumentCanvas } from "../components/DocumentCanvas";
+import { getDocumentBody, getDocumentById } from "../data/legalDocuments";
+import { usePDF } from "../hooks/usePDF";
+import { downloadLegalDocx } from "../utils/legalDocxGenerator";
+import { shareDocumentViaWhatsApp } from "../utils/whatsappShare";
+import { getValidationURL } from "../utils/documentHash";
+import showToast from "../utils/toast";
 
 const SidebarSection = ({ title, children }) => (
   <div style={{ marginBottom: 20 }}>
@@ -50,9 +68,28 @@ const MainSectionHeader = ({ title }) => (
 );
 
 const PreviewPage = () => {
-  const { navigate, goBack, formData, documentType } = useApp();
+  const {
+    navigate,
+    goBack,
+    formData,
+    documentType,
+    selectedVariant,
+    legalFormData,
+    setLegalFormData,
+    disabledFields,
+    selectedTemplate,
+    saveDocument,
+    updateDocument,
+    editingDocId,
+    setEditingDocId,
+    userDocuments, setUserDocuments, setFormData, userId,
+  } = useApp();
+  const { generatePDF, generatePDFBlob } = usePDF();
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [savedDocument, setSavedDocument] = useState(null);
 
   const isLegalDocument = !!documentType;
+  const fullLegalDoc = isLegalDocument ? (legalFormData._templateSnapshot || getDocumentById(documentType?.id) || documentType) : null;
 
   const hasExperiencias = formData.experiencias?.some((exp) => exp.empresa);
   const hasFormacoes = formData.formacoes?.some((f) => f.instituicao);
@@ -67,7 +104,128 @@ const PreviewPage = () => {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   };
 
-  const handleFinalize = () => navigate("checkout", { replace: true });
+  const currentSaved = savedDocument || (userDocuments || []).find(doc => doc.id === editingDocId);
+  const content = isLegalDocument ? {
+    ...legalFormData,
+    title: legalFormData.title || fullLegalDoc?.name || "Documento Jurídico",
+    _templateSnapshot: legalFormData._templateSnapshot || fullLegalDoc,
+    _disabledFields: disabledFields || {},
+  } : { ...formData, title: formData.nome || "Currículo Profissional" };
+  const savedContent = isLegalDocument ? currentSaved?.legalData : currentSaved?.formData;
+  const hasPendingChanges = !currentSaved || JSON.stringify(content) !== JSON.stringify(savedContent);
+  const handleSave = async () => {
+    setIsSavingPdf(true);
+    try {
+      const options = editingDocId ? await prepareDocumentEdit(currentSaved, content, { legal: isLegalDocument, documentType: fullLegalDoc?.id }) : {};
+      if (options === null) return;
+      const saved = editingDocId
+        ? await updateDocument(editingDocId, content, { status: "finalizado", ...options })
+        : await saveDocument(content, { status: "finalizado" });
+      if (!saved?.id) throw new Error("O servidor não confirmou o salvamento.");
+      setSavedDocument(saved); setEditingDocId(saved.id);
+      showToast.success("Documento salvo. Você já pode baixar esta versão.");
+    } catch (err) { showToast.error(err.message || "Não foi possível salvar o documento."); }
+    finally { setIsSavingPdf(false); }
+  };
+  const handleFinalize = async () => {
+    if (hasReviewErrors) { showToast.error("Corrija as pendências da revisão antes de emitir."); return; }
+    if (!currentSaved?.id || hasPendingChanges) { showToast.info("Salve as alterações antes de baixar o PDF."); return; }
+    setIsSavingPdf(true);
+    try {
+      try { await DocumentAccessService.authorizeDownload(currentSaved.id); }
+      catch { setEditingDocId(currentSaved.id); navigate("checkout"); showToast.info("Conclua a liberação deste documento para baixar o PDF."); return; }
+      await generatePDF(isLegalDocument ? {
+        type: "GENERATE_LEGAL", formData: currentSaved.legalData, docType: currentSaved.legalData?._templateSnapshot || fullLegalDoc,
+        disabledFields: currentSaved.legalData?._disabledFields || {}, variantId: currentSaved.variantId || selectedVariant,
+        documentCode: currentSaved.code, revision: currentSaved.revision,
+        validationURL: currentSaved.code ? getValidationURL(currentSaved.code) : null,
+      } : { type: "GENERATE_RESUME", formData: currentSaved.formData, template: currentSaved.template || selectedTemplate, documentCode: currentSaved.code, revision: currentSaved.revision });
+      showToast.success("PDF da versão salva gerado.");
+    } catch (err) { showToast.error(err.message || "Não foi possível gerar o PDF."); }
+    finally { setIsSavingPdf(false); }
+  };
+  const handleShareWhatsApp = async () => {
+    if (hasReviewErrors) { showToast.error("Corrija as pendências da revisão antes de enviar."); return; }
+    if (!currentSaved?.id || hasPendingChanges) { showToast.info("Salve as alterações antes de compartilhar."); return; }
+    setIsSavingPdf(true);
+    try {
+      try { await DocumentAccessService.authorizeDownload(currentSaved.id); }
+      catch { setEditingDocId(currentSaved.id); navigate("checkout"); showToast.info("Conclua a liberação deste documento para enviar o PDF."); return; }
+      const pdfOptions = isLegalDocument ? {
+        type: "GENERATE_LEGAL", formData: currentSaved.legalData, docType: currentSaved.legalData?._templateSnapshot || fullLegalDoc,
+        disabledFields: currentSaved.legalData?._disabledFields || {}, variantId: currentSaved.variantId || selectedVariant,
+        documentCode: currentSaved.code, revision: currentSaved.revision,
+        validationURL: currentSaved.code ? getValidationURL(currentSaved.code) : null,
+      } : { type: "GENERATE_RESUME", formData: currentSaved.formData, template: currentSaved.template || selectedTemplate, documentCode: currentSaved.code, revision: currentSaved.revision };
+      let pdfBlob = null;
+      let filename = "documento.pdf";
+      if (typeof generatePDFBlob === "function") {
+        const res = await generatePDFBlob(pdfOptions);
+        pdfBlob = res?.blob || null;
+        filename = res?.filename || filename;
+      } else {
+        await generatePDF(pdfOptions);
+      }
+      const outcome = await shareDocumentViaWhatsApp({
+        title: currentSaved.title || fullLegalDoc?.name || "Documento",
+        code: currentSaved.code,
+        pdfBlob,
+        filename,
+      });
+      if (outcome.mode === "desktop") {
+        showToast.success("PDF baixado e WhatsApp aberto. Anexe o arquivo na conversa!");
+      }
+    } catch (err) { showToast.error(err.message || "Não foi possível compartilhar pelo WhatsApp."); }
+    finally { setIsSavingPdf(false); }
+  };
+  const handleDownloadDocx = async () => {
+    if (!isLegalDocument) return;
+    if (hasReviewErrors) { showToast.error("Corrija as pendências da revisão antes de exportar."); return; }
+    if (!currentSaved?.id || hasPendingChanges) { showToast.info("Salve as alterações antes de baixar o Word."); return; }
+    setIsSavingPdf(true);
+    try {
+      try { await DocumentAccessService.authorizeDownload(currentSaved.id); }
+      catch { setEditingDocId(currentSaved.id); navigate("checkout"); showToast.info("Conclua a liberação deste documento para baixar."); return; }
+      const savedData = currentSaved.legalData || {};
+      const savedDoc = savedData._templateSnapshot || fullLegalDoc;
+      const savedBlocks = Array.isArray(savedData._customCanvasBlocks) && savedData._customCanvasBlocks.length > 0
+        ? savedData._customCanvasBlocks
+        : getDocumentBody(savedDoc?.id, currentSaved.variantId || selectedVariant, savedData, savedData._disabledFields || {}) || [];
+      const docxSignatureAtRequest = savedData?._signatureAtRequestEnabled === "yes"
+        ? {
+            enabled: true,
+            partyName: savedData._signatureAtRequestPartyName,
+            partyRole: savedData._signatureAtRequestPartyRole,
+            signerName: savedData._signatureAtRequestSignerName,
+            signerCpf: savedData._signatureAtRequestSignerCpf,
+            reason: savedData._signatureAtRequestReason,
+          }
+        : null;
+      await downloadLegalDocx({
+        blocks: savedBlocks,
+        title: currentSaved.title || savedDoc?.name || "Documento Jurídico",
+        legislation: savedData._customLegislation ?? savedDoc?.legislation,
+        documentCode: currentSaved.code,
+        revision: currentSaved.revision,
+        signatureLayout: savedData?._signatureLayout || "standard",
+        signatureAtRequest: docxSignatureAtRequest,
+      });
+      showToast.success("Arquivo Word (.docx) exportado!");
+    } catch (err) { showToast.error(err.message || "Não foi possível gerar o arquivo Word."); }
+    finally { setIsSavingPdf(false); }
+  };
+  const handleRestored = async () => {
+    const doc = await DocumentService.fetchById(editingDocId);
+    setSavedDocument(doc); setUserDocuments(previous => previous.map(item => item.id === doc.id ? doc : item));
+    if (isLegalDocument) setLegalFormData(doc.legalData || {}); else setFormData(doc.formData || {});
+    showToast.success("Conteúdo restaurado como nova versão.");
+  };
+  const historyDocument = currentSaved ? {
+    id: currentSaved.id, title: currentSaved.title, revision: currentSaved.revision,
+    updated_at: currentSaved.updatedAt, form_data: currentSaved.formData, legal_data: currentSaved.legalData,
+    template_id: currentSaved.templateId, template_name: currentSaved.templateName,
+    document_type: currentSaved.documentType, variant_id: currentSaved.variantId, variant_name: currentSaved.variantName,
+  } : null;
 
   const editTarget = isLegalDocument ? "legalEditor" : "editor";
   const handleBackToEditor = () => {
@@ -76,11 +234,32 @@ const PreviewPage = () => {
   };
 
   const navbarTitle = isLegalDocument
-    ? `Visualização — ${documentType?.name || "Documento"}`
+    ? `Canvas — ${fullLegalDoc?.name || "Documento"}`
     : "Visualização do Currículo";
+
+  const legalBlocks = isLegalDocument
+    ? (Array.isArray(legalFormData?._customCanvasBlocks) && legalFormData._customCanvasBlocks.length > 0
+        ? legalFormData._customCanvasBlocks
+        : getDocumentBody(fullLegalDoc?.id, selectedVariant || fullLegalDoc?.defaultVariant, legalFormData, disabledFields) || [])
+    : [];
+
+  const previewSignatureAtRequest = legalFormData?._signatureAtRequestEnabled === "yes"
+    ? {
+        enabled: true,
+        partyName: legalFormData._signatureAtRequestPartyName,
+        partyRole: legalFormData._signatureAtRequestPartyRole,
+        signerName: legalFormData._signatureAtRequestSignerName,
+        signerCpf: legalFormData._signatureAtRequestSignerCpf,
+        reason: legalFormData._signatureAtRequestReason,
+      }
+    : null;
+
+  const reviewIssues = isLegalDocument ? reviewDocument({ data: legalFormData, template: fullLegalDoc, variantId: selectedVariant, blocks: legalBlocks, disabledFields }) : [];
+  const hasReviewErrors = reviewIssues.some(issue => issue.severity === "error");
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--navy)" }}>
+      <DocumentWorkspaceStyles />
       <AppNavbar
         title={navbarTitle}
         leftAction={
@@ -111,17 +290,26 @@ const PreviewPage = () => {
             <Button variant="secondary" size="small" icon="Edit"
               className="preview-navbar-btn"
               onClick={handleBackToEditor}>
-              <span>Editar</span>
+              <span>Campos</span>
             </Button>
-            <Button variant="primary" size="small" icon="CreditCard"
+            <Button variant="primary" size="small" icon="Download"
               className="preview-navbar-btn"
+              disabled={isSavingPdf || hasPendingChanges || hasReviewErrors}
               onClick={handleFinalize}>
-              <span>Pagamento</span>
+              <span>{isSavingPdf ? "Aguarde..." : "Baixar PDF salvo"}</span>
             </Button>
           </div>
         }
       />
 
+      <div style={{maxWidth: 1050, margin: "16px auto", padding: "0 16px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap"}}>
+        <Button variant="primary" disabled={isSavingPdf || !hasPendingChanges} onClick={handleSave}>Salvar alterações</Button>
+        <span style={{fontSize: 12, color: "var(--text-muted)"}}>{hasPendingChanges ? "Há alterações não salvas" : `Versão salva · ${currentSaved?.code || ""}`}</span>
+      </div>
+      {isLegalDocument && <div style={{maxWidth: 1050, margin: "0 auto", padding: "0 16px"}}><DocumentReviewPanel issues={reviewIssues} /><ReusableClientData ownerId={userId} data={legalFormData} onChange={setLegalFormData} template={fullLegalDoc} /></div>}
+      {historyDocument && <div style={{maxWidth:1050,margin:"0 auto",padding:"0 16px",color:"var(--text)"}}><DocumentAssistantPanel documentId={historyDocument.id} data={isLegalDocument?legalFormData:formData} onChange={isLegalDocument?setLegalFormData:setFormData} /></div>}
+      {historyDocument && <div style={{maxWidth:1050,margin:"0 auto",padding:"0 16px",color:"var(--text)"}}><DocumentTasksPanel ownerId={userId} documentId={historyDocument.id} /></div>}
+      {historyDocument && <details style={{maxWidth: 1050, margin: "16px auto", padding: 16, background: "var(--surface)", borderRadius: 12, color: "var(--text)"}}><summary>Histórico e restauração de versões</summary><DocumentHistoryPanel document={historyDocument} dirty={hasPendingChanges} onRestored={handleRestored} service={DocumentHistoryService} /></details>}
       <style>{`
         @media (max-width: 680px) {
           .preview-card-inner { flex-direction: column !important; }
@@ -142,71 +330,39 @@ const PreviewPage = () => {
         }
       `}</style>
       {isLegalDocument ? (
-        /* ── Legal document preview ────────────────────────────────── */
-        <div style={{ maxWidth: 600, margin: "40px auto", padding: "0 24px" }}>
-          <Card style={{ padding: 48, textAlign: "center" }}>
-            <div style={{
-              width: 72,
-              height: 72,
-              borderRadius: "50%",
-              background: "rgba(244,63,94,0.08)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              margin: "0 auto 24px",
-            }}>
-              <Icon name="FileText" className="w-8 h-8" style={{ color: "var(--coral)", opacity: 0.7 }} />
-            </div>
+        /* ── Legal document interactive Canvas ─────────────────────── */
+        <div style={{ maxWidth: 880, margin: "24px auto", padding: "0 16px 80px" }}>
+          <DocumentCanvas
+            mode="document"
+            blocks={legalBlocks}
+            isCustomEdited={Boolean(legalFormData?._customCanvasBlocks?.length)}
+            onChangeBlocks={(nextBlocks) =>
+              setLegalFormData((prev) => ({ ...prev, _customCanvasBlocks: nextBlocks, _canvasFieldsFingerprint: documentFieldsFingerprint(prev) }))
+            }
+            onResetToGenerated={() =>
+              setLegalFormData((prev) => ({ ...prev, _customCanvasBlocks: null }))
+            }
+            legislation={legalFormData?._customLegislation ?? fullLegalDoc?.legislation}
+            onChangeLegislation={(val) =>
+              setLegalFormData((prev) => ({ ...prev, _customLegislation: val }))
+            }
+            signatureLayout={legalFormData?._signatureLayout || "standard"}
+            signatureAtRequest={previewSignatureAtRequest}
+            documentCode={currentSaved?.code || ""}
+          />
 
-            <h2 style={{
-              fontSize: 22,
-              fontWeight: 800,
-              color: "var(--text)",
-              margin: "0 0 10px 0",
-              fontFamily: "var(--font-display)",
-              letterSpacing: "-0.02em",
-            }}>
-              {documentType?.name || "Documento Jurídico"}
-            </h2>
-
-            <p style={{
-              fontSize: 14,
-              color: "var(--text-dim)",
-              lineHeight: 1.8,
-              margin: "0 auto",
-              fontFamily: "var(--font-body)",
-              maxWidth: 420,
-            }}>
-              Seu documento jurídico será gerado em formato profissional com estrutura editorial completa,
-              tipografia Times para corpo de texto, cláusulas numeradas e espaço para assinaturas.
-            </p>
-
-            <div style={{
-              marginTop: 28,
-              padding: "14px 20px",
-              background: "rgba(20,184,166,0.06)",
-              borderRadius: 12,
-              border: "1px solid rgba(20,184,166,0.15)",
-            }}>
-              <p style={{
-                fontSize: 12,
-                color: "var(--teal)",
-                margin: 0,
-                fontWeight: 600,
-                fontFamily: "var(--font-body)",
-                letterSpacing: "-0.005em",
-              }}>
-                Clique em "Ir para pagamento" para continuar. O PDF será liberado após o pagamento aprovado.
-              </p>
-            </div>
-          </Card>
-
-          <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 28 }}>
+          <div className="preview-bottom-actions" style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
             <Button variant="secondary" icon="Edit" onClick={handleBackToEditor}>
-              Voltar e Editar
+              Voltar aos Campos
             </Button>
-            <Button variant="primary" icon="CreditCard" onClick={handleFinalize}>
-              Ir para Pagamento
+            <Button variant="primary" icon="Download" disabled={isSavingPdf || hasPendingChanges || hasReviewErrors} onClick={handleFinalize}>
+              {isSavingPdf ? "Aguarde..." : "Baixar PDF salvo"}
+            </Button>
+            <Button variant="secondary" icon="FileText" disabled={isSavingPdf || hasPendingChanges || hasReviewErrors} onClick={handleDownloadDocx}>
+              Baixar Word (.docx)
+            </Button>
+            <Button variant="secondary" icon="ExternalLink" disabled={isSavingPdf || hasPendingChanges || hasReviewErrors} onClick={handleShareWhatsApp}>
+              Enviar pelo WhatsApp
             </Button>
           </div>
         </div>
@@ -565,8 +721,8 @@ const PreviewPage = () => {
             <Button variant="secondary" icon="Edit" onClick={handleBackToEditor}>
               Voltar e Editar
             </Button>
-            <Button variant="primary" icon="CreditCard" onClick={handleFinalize} style={{ padding: "12px 32px" }}>
-              Ir para Pagamento
+            <Button variant="primary" icon="Download" disabled={isSavingPdf || hasPendingChanges || hasReviewErrors} onClick={handleFinalize} style={{ padding: "12px 32px" }}>
+              {isSavingPdf ? "Aguarde..." : "Baixar PDF salvo"}
             </Button>
           </div>
         </div>

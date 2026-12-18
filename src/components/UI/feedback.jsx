@@ -4,9 +4,7 @@
  * ============================================
  * EmptyState, ErrorMessage, SaveIndicator, SkeletonCard, ConfirmDialog
  *
- * Design: Luxury Refined + Bold Editorial
- * Fundo navy profundo (#090914 → #14142B),
- * accent coral (#F43F5E), detalhes dourados (#D4AF37)
+ * Design: Paper & Forest tokens; danger actions stay semantically red.
  *
  * @module components/ui/feedback
  */
@@ -16,8 +14,8 @@ import { Icon } from "../Icons";
 
 // -- Tokens de design tipográfico --
 const T = {
-  display: "'Outfit', system-ui, sans-serif",
-  body: "'Plus Jakarta Sans', system-ui, sans-serif",
+  display: "var(--font-display)",
+  body: "var(--font-body)",
 };
 
 // =============================================================================
@@ -119,7 +117,7 @@ const ensureGlobalStyles = () => {
       filter: brightness(1.12);
     }
     .kriou-dialog-btn-danger {
-      background: var(--coral);
+      background: var(--danger);
       color: #fff;
     }
     .kriou-dialog-btn-danger:hover {

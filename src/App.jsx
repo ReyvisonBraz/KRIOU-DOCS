@@ -33,22 +33,32 @@ import { Spinner } from "./components/UI";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { Toaster } from "sonner";
 
-// Rotas eager (sempre na bundle inicial)
+// Rotas eager (sempre na bundle inicial para transições instantâneas e sem falha de chunk)
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
+import DashboardPage from "./pages/DashboardPage";
+import TemplatesPage from "./pages/TemplatesPage";
+import LegalEditorPage from "./pages/LegalEditorPage";
+
+// Helper resiliente para rotas lazy secundárias
+const safeLazy = (importer) =>
+  lazy(() =>
+    importer().catch((err) => {
+      console.warn("[App] Retrying lazy import after error:", err);
+      return new Promise((resolve) => setTimeout(resolve, 250)).then(() => importer());
+    })
+  );
 
 // Rotas lazy (code splitting — carregadas sob demanda)
-const DashboardPage       = lazy(() => import("./pages/DashboardPage"));
-const TemplatesPage       = lazy(() => import("./pages/TemplatesPage"));
-const EditorPage          = lazy(() => import("./pages/EditorPage"));
-const PreviewPage         = lazy(() => import("./pages/PreviewPage"));
-const CheckoutPage        = lazy(() => import("./pages/CheckoutPage"));
-const ProfilePage         = lazy(() => import("./pages/ProfilePage"));
-const LegalEditorPage     = lazy(() => import("./pages/LegalEditorPage"));
-const AdminPage           = lazy(() => import("./pages/AdminPage"));
-const AuthCallbackPage    = lazy(() => import("./pages/AuthCallbackPage"));
-const CompleteProfilePage = lazy(() => import("./pages/CompleteProfilePage"));
-const WelcomePage         = lazy(() => import("./pages/WelcomePage"));
+const EditorPage          = safeLazy(() => import("./pages/EditorPage"));
+const PreviewPage         = safeLazy(() => import("./pages/PreviewPage"));
+const CheckoutPage        = safeLazy(() => import("./pages/CheckoutPage"));
+const ProfilePage         = safeLazy(() => import("./pages/ProfilePage"));
+const AdminPage           = safeLazy(() => import("./pages/AdminPage"));
+const AuthCallbackPage    = safeLazy(() => import("./pages/AuthCallbackPage"));
+const CompleteProfilePage = safeLazy(() => import("./pages/CompleteProfilePage"));
+const WelcomePage         = safeLazy(() => import("./pages/WelcomePage"));
+const VerifyDocumentPage  = safeLazy(() => import("./pages/VerifyDocumentPage"));
 
 // ─── withNavigate — Injeta onNavigate em paginas que precisam ──────────────
 // Necessario para AuthCallbackPage e CompleteProfilePage, que sao
@@ -78,6 +88,7 @@ const routes = {
   profile:         ProfilePage,
   legalEditor:     LegalEditorPage,
   admin:           AdminPage,
+  verify:          VerifyDocumentPage,
 };
 
 // ─── PageFallback — tela de loading enquanto a pagina lazy carrega ──────────

@@ -41,12 +41,7 @@ export function usePDF() {
   const [isGenerating, setIsGenerating] = useState(false);
   const workerRef = useRef(null);
 
-  /**
-   * Gera e faz download do PDF em background.
-   * @param {{ type: string, formData: object, template?: object, docType?: object }} options
-   * @returns {Promise<void>}
-   */
-  const generatePDF = useCallback((options) => {
+  const runWorker = useCallback((options, { download = true } = {}) => {
     return new Promise((resolve, reject) => {
       setIsGenerating(true);
 
@@ -68,8 +63,9 @@ export function usePDF() {
         setIsGenerating(false);
 
         if (type === "PDF_SUCCESS") {
-          triggerDownload(arrayBuffer, filename);
-          resolve();
+          const blob = new Blob([arrayBuffer], { type: "application/pdf" });
+          if (download) triggerDownload(arrayBuffer, filename);
+          resolve({ blob, filename });
         } else {
           reject(new Error(message || "Erro ao gerar PDF."));
         }
@@ -86,7 +82,23 @@ export function usePDF() {
     });
   }, []);
 
-  return { generatePDF, isGenerating };
+  /**
+   * Gera e faz download do PDF em background.
+   * @param {{ type: string, formData: object, template?: object, docType?: object }} options
+   * @returns {Promise<void>}
+   */
+  const generatePDF = useCallback(async (options) => {
+    await runWorker(options, { download: true });
+  }, [runWorker]);
+
+  /**
+   * Gera o Blob do PDF sem iniciar download automático (útil para Web Share / WhatsApp).
+   * @param {{ type: string, formData: object, template?: object, docType?: object }} options
+   * @returns {Promise<{ blob: Blob, filename: string }>}
+   */
+  const generatePDFBlob = useCallback((options) => runWorker(options, { download: false }), [runWorker]);
+
+  return { generatePDF, generatePDFBlob, isGenerating };
 }
 
 export default usePDF;

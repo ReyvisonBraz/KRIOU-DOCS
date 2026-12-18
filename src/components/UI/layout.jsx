@@ -2,9 +2,8 @@
  * ============================================
  * KRIOU DOCS - Componentes de Layout
  * ============================================
- * Design System: Luxury Refined | Bold Editorial
- * Cores: Navy (#090914), Coral (#F43F5E), Gold (#D4AF37), Teal (#14B8A6)
- * Tipografia: Outfit (display) + Plus Jakarta Sans (body)
+ * Design System: Paper & Forest
+ * Interface clara, tipografia funcional e acentos verdes com uso contido.
  *
  * Componentes: Navbar, GlassPanel, AppNavbar, AppStepper, BottomNavigation
  *
@@ -33,8 +32,8 @@ export const Navbar = ({ children, className = "", style = {}, ...props }) => (
    ─────────────────────────────────────────── */
 export const GlassPanel = ({ children, className = "", style = {}, ...props }) => (
   <div
-    className={`bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.18)] ${className}`}
-    style={{ padding: 24, ...style }}
+    className={`bg-[var(--surface)] border border-[var(--border)] rounded-xl ${className}`}
+    style={{ padding: 24, boxShadow: "var(--card-shadow)", ...style }}
     {...props}
   >
     {children}
@@ -50,10 +49,12 @@ export const GlassPanel = ({ children, className = "", style = {}, ...props }) =
    @param {ReactNode} children     - Conteúdo extra abaixo (ex: stepper)
    @param {object}    style        - Estilo inline extra no container
    ─────────────────────────────────────────── */
-export const AppNavbar = ({ title, leftAction, rightAction, children, style }) => (
+export const AppNavbar = ({ title, mobileTitle, leftAction, rightAction, children, style, maxWidth = 1140 }) => (
+  <>
+  <style>{`.app-navbar-mobile-title{display:none}@media(max-width:480px){.app-navbar-desktop-title{display:none}.app-navbar-mobile-title{display:inline}}`}</style>
   <div
-    className="sticky top-0 z-[100] backdrop-blur-xl bg-[var(--navy)]/92 border-b border-border"
-    style={style}
+    className="sticky top-0 z-[100] backdrop-blur-xl border-b border-[var(--border)]"
+    style={{ background: "var(--nav-bg, var(--surface))", ...style }}
   >
     {/* Linha principal: ação esquerda | título | ação direita */}
     <div
@@ -61,11 +62,11 @@ export const AppNavbar = ({ title, leftAction, rightAction, children, style }) =
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "10px 12px 10px 12px",
-        maxWidth: 600,
+        padding: "10px 16px",
+        maxWidth,
         margin: "0 auto",
         gap: 12,
-        minHeight: 52,
+        minHeight: 58,
       }}
     >
       {/* Slot esquerdo — touch target >= 44px */}
@@ -83,11 +84,13 @@ export const AppNavbar = ({ title, leftAction, rightAction, children, style }) =
 
       {/* Título — Outfit bold, tracking ajustado */}
       <span
+        aria-label={typeof title === "string" ? title : (mobileTitle || "Navegação")}
+        className="app-navbar-title"
         style={{
           fontFamily: "var(--font-display)",
           fontWeight: 700,
-          fontSize: "0.9375rem",
-          letterSpacing: "-0.01em",
+          fontSize: "0.975rem",
+          letterSpacing: "-0.015em",
           color: "var(--text)",
           textAlign: "center",
           flex: 1,
@@ -96,7 +99,8 @@ export const AppNavbar = ({ title, leftAction, rightAction, children, style }) =
           textOverflow: "ellipsis",
         }}
       >
-        {title}
+        <span className="app-navbar-desktop-title">{title}</span>
+        <span className="app-navbar-mobile-title">{mobileTitle || title}</span>
       </span>
 
       {/* Slot direito — touch target >= 44px */}
@@ -110,18 +114,19 @@ export const AppNavbar = ({ title, leftAction, rightAction, children, style }) =
           gap: 8,
         }}
       >
-        <ThemeToggle className="w-[38px] h-[38px] !min-w-[38px] !min-h-[38px]" />
+        <ThemeToggle />
         {rightAction || <span />}
       </div>
     </div>
 
     {/* Conteúdo extra (ex: stepper de etapas) */}
     {children && (
-      <div style={{ padding: "0 16px 10px", maxWidth: 600, margin: "0 auto" }}>
+      <div style={{ padding: "0 16px 10px", maxWidth, margin: "0 auto" }}>
         {children}
       </div>
     )}
   </div>
+  </>
 );
 
 /* ───────────────────────────────────────────
@@ -172,7 +177,7 @@ export const AppStepper = ({
             border: "none",
             cursor: isClickable ? "pointer" : "default",
             background: isActive
-              ? "rgba(244,63,94,0.10)"
+              ? "color-mix(in srgb, var(--coral) 9%, transparent)"
               : isReached
                 ? "var(--surface-2)"
                 : "transparent",
@@ -202,9 +207,9 @@ export const AppStepper = ({
                   : "var(--surface-3)",
               color: isActive || isCompleted ? "#fff" : "var(--text-muted)",
               boxShadow: isActive
-                ? "0 0 18px rgba(244,63,94,0.35)"
+                ? "0 1px 4px color-mix(in srgb, var(--coral) 22%, transparent)"
                 : isCompleted
-                  ? "0 0 8px rgba(16,185,129,0.25)"
+                  ? "none"
                   : "none",
               transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
             }}
@@ -301,19 +306,26 @@ export const BottomNavigation = ({
         zIndex: 50,
         backdropFilter: "blur(24px)",
         WebkitBackdropFilter: "blur(24px)",
-        background: "rgba(9,9,20,0.94)",
-        borderTop: "1px solid rgba(212,175,55,0.08)",
-        boxShadow:
-          "0 -8px 40px rgba(0,0,0,0.5), 0 -1px 0 rgba(212,175,55,0.04)",
+        background: "var(--bottom-nav-bg, var(--surface))",
+        borderTop: "1px solid var(--border)",
+        boxShadow: "0 -4px 18px rgba(32,44,39,0.08)",
         padding: "10px 16px calc(10px + env(safe-area-inset-bottom, 0px))",
         ...style,
       }}
     >
       <style>{`
         @media (max-width: 480px) {
-          .bottom-nav-back, .bottom-nav-save { padding: 10px 12px !important; }
+          .bottom-nav-back, .bottom-nav-save { padding: 10px 12px !important; min-height: 44px !important; }
           .bottom-nav-save span { display: none !important; }
-          .bottom-nav-next { padding: 12px 16px !important; font-size: 0.875rem !important; }
+          .bottom-nav-next {
+            padding: 10px 14px !important;
+            font-size: 0.875rem !important;
+            height: 44px !important;
+            min-height: 44px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+          }
         }
         @media (max-width: 360px) {
           .bottom-nav-back span { display: none !important; }
@@ -322,13 +334,13 @@ export const BottomNavigation = ({
       <div
         style={{
           display: "flex",
-          gap: 8,
-          maxWidth: 600,
+          gap: 10,
+          maxWidth: 920,
           margin: "0 auto",
           alignItems: "center",
         }}
       >
-        {/* ─── Botão Voltar: transparente com borda ouro ─── */}
+        {/* ─── Botão Voltar ─── */}
         {(!isFirstStep || showBackOnFirstStep) && (
           <button
             type="button"
@@ -345,16 +357,16 @@ export const BottomNavigation = ({
               padding: "11px 18px",
               border: `1.5px solid ${
                 hovered === "back"
-                  ? "rgba(212,175,55,0.40)"
+                  ? "var(--border-hover)"
                   : "var(--border)"
               }`,
               background:
                 hovered === "back"
-                  ? "rgba(212,175,55,0.07)"
-                  : "transparent",
+                  ? "var(--surface-3)"
+                  : "var(--surface-2)",
               color:
                 hovered === "back"
-                  ? "var(--gold)"
+                  ? "var(--text)"
                   : "var(--text-dim)",
               transform: hovered === "back" ? "translateX(-1px)" : "none",
             }}
@@ -364,7 +376,7 @@ export const BottomNavigation = ({
           </button>
         )}
 
-        {/* ─── Botão Salvar: tom ouro-âmbar ─── */}
+        {/* ─── Botão Salvar ─── */}
         {onSaveLater && !isFirstStep && (
           <button
             type="button"
@@ -383,17 +395,17 @@ export const BottomNavigation = ({
               gap: 6,
               border: `1.5px solid ${
                 hovered === "save"
-                  ? "rgba(212,175,55,0.55)"
-                  : "rgba(212,175,55,0.18)"
+                  ? "var(--gold)"
+                  : "var(--border)"
               }`,
               background:
                 hovered === "save"
-                  ? "rgba(212,175,55,0.13)"
-                  : "rgba(212,175,55,0.04)",
+                  ? "color-mix(in srgb, var(--gold) 12%, var(--surface))"
+                  : "var(--surface-2)",
               color:
                 hovered === "save"
                   ? "var(--gold)"
-                  : "rgba(212,175,55,0.62)",
+                  : "var(--text-dim)",
               whiteSpace: "nowrap",
             }}
           >
@@ -419,7 +431,7 @@ export const BottomNavigation = ({
             flex: 1,
             ...btnBase,
             justifyContent: "center",
-            padding: "14px 24px",
+            padding: "13px 24px",
             gap: 10,
             border: "none",
             fontFamily: "var(--font-body)",
@@ -431,11 +443,11 @@ export const BottomNavigation = ({
                 ? "var(--coral-gradient-hover)"
                 : "var(--coral-gradient)",
             color: "#fff",
-            boxShadow:
+              boxShadow:
               hovered === "next"
-                ? "0 8px 32px rgba(244,63,94,0.45)"
-                : "0 4px 16px rgba(244,63,94,0.30)",
-            transform: hovered === "next" ? "scale(1.01)" : "scale(1)",
+                ? "0 5px 16px rgba(31,50,40,0.14)"
+                : "0 1px 2px rgba(31,50,40,0.10)",
+            transform: hovered === "next" ? "translateY(-1px)" : "none",
           }}
         >
           {nextLabel || (isLastStep ? "Finalizar" : "Avançar")}
@@ -445,7 +457,7 @@ export const BottomNavigation = ({
 
       {/* Conteúdo extra (ex: barra de progresso) */}
       {extraContent && (
-        <div style={{ maxWidth: 600, margin: "8px auto 0" }}>
+        <div style={{ maxWidth: 920, margin: "8px auto 0" }}>
           {extraContent}
         </div>
       )}

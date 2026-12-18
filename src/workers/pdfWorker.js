@@ -18,23 +18,25 @@
  * @module workers/pdfWorker
  */
 
+import { assertDocumentReadyForEmission } from "../domain/documents/emission";
 import { generateResumePDF } from "../utils/pdfGenerator";
 import { generateLegalPDF } from "../utils/legalPdfGenerator";
 
 self.addEventListener("message", (event) => {
-  const { type, formData, template, docType, disabledFields, variantId } = event.data;
+  const { type, formData, template, docType, disabledFields, variantId, documentCode, revision, validationURL } = event.data;
 
   try {
+    assertDocumentReadyForEmission(event.data);
     let doc;
     let filename;
 
     if (type === "GENERATE_RESUME") {
-      doc = generateResumePDF(formData, template);
+      doc = generateResumePDF(formData, template, { documentCode, revision });
       filename = formData?.nome
         ? `curriculo-${formData.nome.toLowerCase().replace(/\s+/g, "-")}.pdf`
         : "curriculo-kriou-docs.pdf";
     } else if (type === "GENERATE_LEGAL") {
-      doc = generateLegalPDF(formData, docType, disabledFields || {}, variantId || null);
+      doc = generateLegalPDF(formData, docType, disabledFields || {}, variantId || null, { documentCode, revision, validationURL });
       filename = docType?.id
         ? `${docType.id}-kriou-docs.pdf`
         : "documento-kriou-docs.pdf";

@@ -40,3 +40,22 @@ describe("selectDashboardDocuments", () => {
     expect(input.map((doc) => doc.id)).toEqual(["1", "2", "3"]);
   });
 });
+
+
+describe("busca no conteúdo editado", () => {
+  const edited = { id: "editado", title: "Procuração em Belém", code: "PR-017", legalData: {
+    _customCanvasBlocks: [{ type: "clause", title: "Partes", text: "Responsável: José Ferreira, CPF 123.456.789-00", paragraphs: ["Contato: jose@example.com"] }],
+    _controleInterno: "segredo-de-controle",
+  }};
+  it.each(["PR-017", "belem", "Jose Ferreira", "12345678900", "jose@example.com"])("encontra %s no documento salvo", (searchQuery) => {
+    expect(selectDashboardDocuments([edited], { searchQuery }).map(doc => doc.id)).toEqual(["editado"]);
+  });
+  it("continua ignorando controles internos", () => {
+    expect(selectDashboardDocuments([edited], { searchQuery: "segredo-de-controle" })).toEqual([]);
+  });
+});
+
+it("não confunde um código com os dígitos de um CPF", () => {
+  const document = { id: "cpf", legalData: { cpf: "017.456.789-00" } };
+  expect(selectDashboardDocuments([document], { searchQuery: "PR-017" })).toEqual([]);
+});

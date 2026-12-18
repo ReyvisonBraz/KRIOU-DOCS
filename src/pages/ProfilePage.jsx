@@ -2,9 +2,7 @@
  * ============================================
  * KRIOU DOCS - Profile Page Component
  * ============================================
- * Design: Luxury Refined + Bold Editorial
- * Colors: Navy (#090914), Coral (#F43F5E), Gold (#D4AF37), Teal (#14B8A6)
- * Typography: Outfit (display), Plus Jakarta Sans (body)
+ * Profile and account actions use the shared Paper & Forest design tokens.
  */
 
 import React, { useState } from "react";
@@ -162,13 +160,12 @@ const ProfilePage = () => {
           <div
             aria-hidden="true"
             style={{
-              width: 116,
-              height: 116,
+              width: 88,
+              height: 88,
               borderRadius: "50%",
-              padding: 3,
-              margin: "0 auto 18px",
-              background: "linear-gradient(135deg, rgba(212,175,55,0.55) 0%, rgba(244,63,94,0.25) 60%, rgba(212,175,55,0.45) 100%)",
-              boxShadow: "0 8px 32px rgba(212,175,55,0.18), 0 2px 8px rgba(0,0,0,0.25)",
+              padding: 2,
+              margin: "0 auto 16px",
+              background: "var(--border)",
             }}
           >
             <div
@@ -176,12 +173,12 @@ const ProfilePage = () => {
                 width: "100%",
                 height: "100%",
                 borderRadius: "50%",
-                background: "var(--coral-gradient)",
+                background: "var(--coral)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 40,
-                fontWeight: 900,
+                fontSize: 30,
+                fontWeight: 700,
                 fontFamily: "var(--font-display)",
                 color: "#fff",
                 letterSpacing: "0.02em",
@@ -349,7 +346,7 @@ const ProfilePage = () => {
                       fontWeight: 700,
                       cursor: saving ? "not-allowed" : "pointer",
                       letterSpacing: "-0.005em",
-                      boxShadow: saving ? "none" : "0 4px 18px rgba(244,63,94,0.30)",
+                      boxShadow: saving ? "none" : "0 1px 3px rgba(31,50,40,0.12)",
                       transition: "all 0.22s ease",
                     }}
                     className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]/60"
@@ -442,7 +439,7 @@ const ProfilePage = () => {
                     alignItems: "center",
                     padding: "3px 10px",
                     borderRadius: 9999,
-                    background: "rgba(244,63,94,0.12)",
+                    background: "color-mix(in srgb, var(--coral) 10%, transparent)",
                     color: "var(--coral)",
                     fontFamily: "var(--font-body)",
                     fontSize: 11,
@@ -601,8 +598,8 @@ const ProfilePage = () => {
             style={{
               marginTop: 16,
               padding: 20,
-              border: "1.5px solid rgba(244,63,94,0.35)",
-              background: "rgba(244,63,94,0.04)",
+              border: "1px solid color-mix(in srgb, var(--danger) 24%, transparent)",
+              background: "color-mix(in srgb, var(--danger) 4%, transparent)",
             }}
           >
             <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 16 }}>
@@ -612,11 +609,11 @@ const ProfilePage = () => {
                   width: 36,
                   height: 36,
                   borderRadius: 10,
-                  background: "rgba(244,63,94,0.12)",
+                  background: "color-mix(in srgb, var(--danger) 10%, transparent)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "var(--coral)",
+                  color: "var(--danger)",
                 }}
               >
                 <Icon name="Shield" className="w-5 h-5" />
@@ -672,26 +669,24 @@ const ProfilePage = () => {
                   padding: "12px 20px",
                   borderRadius: 13,
                   border: "none",
-                  background: "var(--coral-gradient)",
+                  background: "var(--danger)",
                   color: "#fff",
                   fontFamily: "var(--font-body)",
                   fontSize: 14,
                   fontWeight: 700,
                   cursor: "pointer",
                   letterSpacing: "-0.005em",
-                  boxShadow: "0 4px 18px rgba(244,63,94,0.30)",
+                  boxShadow: "none",
                   transition: "all 0.22s cubic-bezier(0.4, 0, 0.2, 1)",
                 }}
                 className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--coral)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--navy)]"
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = "var(--coral-gradient-hover)";
-                  e.currentTarget.style.boxShadow = "0 8px 28px rgba(244,63,94,0.45)";
-                  e.currentTarget.style.transform = "scale(1.02)";
+                  e.currentTarget.style.background = "var(--danger)";
+                  e.currentTarget.style.filter = "brightness(1.08)";
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = "var(--coral-gradient)";
-                  e.currentTarget.style.boxShadow = "0 4px 18px rgba(244,63,94,0.30)";
-                  e.currentTarget.style.transform = "scale(1)";
+                  e.currentTarget.style.background = "var(--danger)";
+                  e.currentTarget.style.filter = "none";
                 }}
               >
                 Limpar e sair

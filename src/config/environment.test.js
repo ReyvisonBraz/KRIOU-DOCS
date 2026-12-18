@@ -178,6 +178,8 @@ describe("resolveClientEnvironment", () => {
         VITE_VERCEL_ENV: "production",
         VITE_VERCEL_URL: "kriou-docs.vercel.app",
         VITE_VERCEL_GIT_REPO_ID: "123456789",
+        VITE_VERCEL_GIT_COMMIT_AUTHOR_NAME: "Reyvison Braz",
+        VITE_VERCEL_GIT_COMMIT_AUTHOR_LOGIN: "ReyvisonBraz",
         VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG: "{}",
       }),
       VERCEL_ENV: "production",
@@ -194,6 +196,10 @@ describe("resolveClientEnvironment", () => {
     expect(() => resolveClientEnvironment(remoteEnvironment({
       VITE_VERCEL_OIDC_TOKEN: "segredo-nao-autorizado",
     }))).toThrow("VITE_VERCEL_OIDC_TOKEN não é uma variável pública permitida");
+
+    expect(() => resolveClientEnvironment(remoteEnvironment({
+      VITE_VERCEL_API_KEY: "segredo-nao-autorizado",
+    }))).toThrow("VITE_VERCEL_API_KEY não é uma variável pública permitida");
   });
 
   it.each([
